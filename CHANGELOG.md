@@ -6,6 +6,8 @@ Dates are DD-MM-YYYY.
 
 Since then (11-11-2026):
 
+- **`LAB_INSTANCE`:** a second lab with its own emulator, AVD, settings file and results folder,
+  sharing the SDK and the lab's Home Assistant; `lab up` refuses while another lab's emulator runs.
 - **docs:** [a build of the app from a checkout](docs/app-builds.md) (SDK packages, build-tools,
   LeakCanary's launcher, a signing key per build), a pitfall on the app's two websockets at a Home
   Assistant restart, and [MCP servers](docs/mcp.md): chrome-devtools-mcp tested on the app's

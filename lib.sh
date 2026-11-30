@@ -19,12 +19,40 @@ if [ -n "$LAB_PINNED_HA_URL$LAB_PINNED_HA_TOKEN_FILE$LAB_PINNED_TEST_USER_PASSWO
   echo "a pin needs all of LAB_PIN_HA_URL, LAB_PIN_HA_TOKEN_FILE and LAB_PIN_TEST_USER_PASSWORD_FILE" >&2
   exit 1
 fi
-# Your settings (lab.env, optional), then the defaults for everything they leave unset (defaults.env
-# keeps any value already set). Editing lab.env.example changes nothing: it is only a template.
-if [ -f "$LAB_ROOT/lab.env" ]; then
-  # shellcheck source=/dev/null
-  . "$LAB_ROOT/lab.env"
+# LAB_INSTANCE (from the environment only, never from a settings file): a second lab with its own
+# emulator (container, AVD with the app's login, data volume), settings file and results folder;
+# the SDK volume, LAB_STATE_DIR and the lab's Home Assistant are shared. Empty: the default lab.
+LAB_INSTANCE="${LAB_INSTANCE:-}"
+if [ -n "$LAB_INSTANCE" ] && ! [[ "$LAB_INSTANCE" =~ ^[a-z0-9][a-z0-9-]{0,19}$ ]]; then
+  echo "LAB_INSTANCE: lower-case letters, digits and '-', at most 20 characters" >&2
+  exit 1
 fi
+# "stack" would give the emulator the stack's own compose project (ha-companion-lab-stack).
+[ "$LAB_INSTANCE" != stack ] || { echo "LAB_INSTANCE: 'stack' is taken by the lab's Home Assistant" >&2; exit 1; }
+export LAB_INSTANCE
+lab_instance_given=$LAB_INSTANCE
+# Your settings, then the defaults for everything they leave unset (defaults.env keeps any value
+# already set). The default lab reads lab.env; an instance reads lab.<instance>.env, never lab.env
+# (which may point at another Home Assistant). Editing lab.env.example changes nothing: it is only a
+# template.
+LAB_ENV_FILE="$LAB_ROOT/lab.env"
+[ -z "$LAB_INSTANCE" ] || LAB_ENV_FILE="$LAB_ROOT/lab.$LAB_INSTANCE.env"
+if [ -f "$LAB_ENV_FILE" ]; then
+  # shellcheck source=/dev/null
+  . "$LAB_ENV_FILE"
+fi
+[ "${LAB_INSTANCE:-}" = "$lab_instance_given" ] ||
+  { echo "LAB_INSTANCE is set in the environment only, not in a settings file" >&2; exit 1; }
+if [ -n "$LAB_INSTANCE" ]; then
+  # An instance's own results and AVD name, unless its settings file (or the environment) chose
+  # others; `lab` passes the AVD name to its container. LAB_STATE_DIR stays shared: what it records
+  # (card build, test stream) is the shared Home Assistant's; the app's login marks name the instance.
+  OUT_DIR="${OUT_DIR:-$HOME/ha-companion-lab-data/instances/$LAB_INSTANCE/out}"
+  AVD_NAME="${AVD_NAME:-ha-companion-lab-$LAB_INSTANCE}"
+fi
+# The emulator's compose project and container (Docker route).
+EMU_PROJECT="ha-companion-lab${LAB_INSTANCE:+-$LAB_INSTANCE}"
+EMU_CONTAINER="$EMU_PROJECT-emulator-1"
 # shellcheck source=defaults.env
 . "$LAB_ROOT/defaults.env"
 # Apply the pin captured above over whatever lab.env set.
@@ -72,14 +100,18 @@ adb_server_up() {
 default_serial() {
   [ -x "$ADB" ] || return 0
   adb_server_up || return 0
-  local list serial
+  local list serial any=""
   list=$("$ADB" devices </dev/null 2>/dev/null) || return 0
   for serial in $(printf '%s\n' "$list" | awk '$1 ~ /^emulator-/ && $2 == "device" {print $1}'); do
+    any=1
     if [ "$(avd_of "$serial")" = "$AVD_NAME" ]; then
       printf '%s\n' "$serial"
       return 0
     fi
   done
+  # Emulators run, but none with this lab's AVD (another lab's, e.g. LAB_INSTANCE): a serial that
+  # matches no device, so adb and Playwright fail instead of driving the only device there is.
+  [ -z "$any" ] || printf 'no-lab-emulator-%s\n' "$AVD_NAME"
 }
 if [ -z "${ANDROID_SERIAL:-}" ]; then
   ANDROID_SERIAL=$(default_serial)
@@ -235,9 +267,9 @@ write_meta() {
   if [ -n "$build" ] && [ -f "$BUILDS_DIR/$build/advanced-camera-card.js" ]; then
     hash=$(sha256sum "$BUILDS_DIR/$build/advanced-camera-card.js" | cut -c1-16)
   fi
-  if docker inspect ha-companion-lab-emulator-1 >/dev/null 2>&1; then
+  if docker inspect "$EMU_CONTAINER" >/dev/null 2>&1; then
     route=docker
-    hw=$(docker inspect ha-companion-lab-emulator-1 --format '{{range .Config.Env}}{{println .}}{{end}}' |
+    hw=$(docker inspect "$EMU_CONTAINER" --format '{{range .Config.Env}}{{println .}}{{end}}' |
       awk -F= '/^EMULATOR_(HW_DECODER|AUDIO)=/ {printf "%s%s=%s", sep, $1, $2; sep=" "}')
   fi
   if [ -n "${LAB_PINNED_HA_URL:-}" ] && [ -r "${HA_TOKEN_FILE:-}" ]; then
@@ -245,7 +277,7 @@ write_meta() {
       -v "$LAB_ROOT/video:/t:ro" ha-companion-lab-py python -I /t/ha_setup.py show 2>/dev/null || echo null)
   fi
   M_INFO=$( [ -n "$build" ] && tr '\n' ' ' <"$BUILDS_DIR/$build/BUILD-INFO" 2>/dev/null || true) \
-    M_NAME=$name M_BUILD=$build M_HASH=$hash M_DASH=$dash M_ROUTE=$route M_EMU=$hw M_STATE=$LAB_STATE_DIR \
+    M_NAME=$name M_BUILD=$build M_HASH=$hash M_DASH=$dash M_ROUTE=$route M_EMU=$hw M_STATE=$LAB_STATE_DIR M_INSTANCE=$LAB_INSTANCE \
     M_FLAGS=$("$ADB" shell cat /data/local/tmp/webview-command-line </dev/null 2>/dev/null | tr -d '\r' || true) \
     M_APP=$("$ADB" shell dumpsys package "$PKG" </dev/null 2>/dev/null | awk -F= '/versionName/ {print $2; exit}' | tr -d '\r') \
     M_WV=$("$ADB" shell dumpsys package com.google.android.webview </dev/null 2>/dev/null | awk -F= '/versionName/ {print $2; exit}' | tr -d '\r') \
@@ -267,6 +299,7 @@ json.dump({
     "build_info": e.get("M_INFO", "").strip() or None,
     "installed_build": state("card-build"), "test_camera_stream": state("test-camera-stream"),
     "home_assistant": ha, "route": e["M_ROUTE"], "emulator": e["M_EMU"] or None,
+    "instance": e.get("M_INSTANCE") or None,
     "android": e["M_ANDROID"] or None, "companion_app": e["M_APP"] or None, "webview": e["M_WV"] or None,
     "webview_flags": e["M_FLAGS"] or None,
     "env": {k: v for k, v in e.items() if k.startswith(("BLIP_", "HOME_DELAYS", "PINCH", "TEST_PATH"))},

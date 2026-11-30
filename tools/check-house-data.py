@@ -40,7 +40,8 @@ findings = []
 for dirpath, dirnames, filenames in os.walk(ROOT):
     dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
     for name in filenames:
-        if name in SKIP_FILES:
+        # lab.<instance>.env: an instance's local settings, gitignored like lab.env
+        if name in SKIP_FILES or (name.startswith("lab.") and name.endswith(".env")):
             continue
         path = os.path.join(dirpath, name)
         rel = os.path.relpath(path, ROOT)

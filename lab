@@ -13,6 +13,8 @@
 #   lab status              what runs, what the app shows, which card build, stream and card
 #                           configuration the test dashboard has
 #   lab down [--all]        stops the emulator; --all also the lab's Home Assistant
+#   LAB_INSTANCE=<name> lab ...   a second lab: its own emulator, AVD, settings file
+#                           (lab.<name>.env) and results folder (docs/settings.md)
 #   lab shot [name]         a screenshot to $OUT_DIR/<name>.png
 #   lab pip on|off|status   picture-in-picture for the Companion app (Android's own permission), now;
 #                           the lab's default is on (APP_PIP, Android's default: Home in fullscreen
@@ -36,7 +38,9 @@
 set -euo pipefail
 LAB=$(cd "$(dirname "$0")" && pwd)
 . "$LAB/lib.sh"
-COMPOSE=(docker compose -f "$LAB/docker/compose.yml")
+# An instance's container gets the instance's AVD name; the default lab's keeps compose's default.
+COMPOSE=(docker compose -p "$EMU_PROJECT" -f "$LAB/docker/compose.yml")
+[ -z "$LAB_INSTANCE" ] || COMPOSE=(env AVD_NAME="$AVD_NAME" "${COMPOSE[@]}")
 cmd=${1:-help}
 [ $# -gt 0 ] && shift
 
@@ -46,8 +50,8 @@ warn() { printf '  WARN  %s\n' "$*"; problems=$((problems + 1)); }
 # previous run's "ready") would otherwise count before the new boot is done.
 emulator_ready() {
   local since
-  since=$(docker inspect -f '{{.State.StartedAt}}' ha-companion-lab-emulator-1 2>/dev/null) || return 1
-  docker logs --since "$since" ha-companion-lab-emulator-1 2>&1 | tail -5 | grep -q -E '(^|[ |])ready\b'
+  since=$(docker inspect -f '{{.State.StartedAt}}' "$EMU_CONTAINER" 2>/dev/null) || return 1
+  docker logs --since "$since" "$EMU_CONTAINER" 2>&1 | tail -5 | grep -q -E '(^|[ |])ready\b'
 }
 stack_pinned() {
   env LAB_PIN_HA_URL="http://127.0.0.1:$LAB_HA_PORT" LAB_PIN_HA_TOKEN_FILE="$LAB_HA_DATA/token" \
@@ -60,7 +64,7 @@ doctor() {
   if docker info >/dev/null 2>&1; then ok "Docker reachable"; else warn "Docker is not reachable for $(id -un)"; fi
   local adb_listen container_up=""
   adb_listen=$(ss -ltn 2>/dev/null | awk '$4 ~ /:5037$/' | head -1)
-  docker inspect -f '{{.State.Running}}' ha-companion-lab-emulator-1 2>/dev/null | grep -q true && container_up=1
+  docker inspect -f '{{.State.Running}}' "$EMU_CONTAINER" 2>/dev/null | grep -q true && container_up=1
   if [ -n "$adb_listen" ] && [ -z "$container_up" ]; then
     warn "something listens on 5037 but the emulator container is not running: a host adb server? (adb kill-server)"
   else ok "adb port 5037: $([ -n "$container_up" ] && echo "the container's" || echo free)"; fi
@@ -77,7 +81,7 @@ doctor() {
     if [ -r /dev/dri/renderD128 ] && [ -w /dev/dri/renderD128 ]; then ok "render node /dev/dri/renderD128 usable (lab up --gpu possible, docs/gpu.md)"
     else ok "render node /dev/dri/renderD128 present (group $(stat -c %G /dev/dri/renderD128)); the container gets it with that group"; fi
   else ok "no render node: software rendering only (docs/gpu.md)"; fi
-  if [ -f "$LAB/lab.env" ]; then ok "lab.env present"; else ok "no lab.env: defaults only (copy lab.env.example to change any)"; fi
+  if [ -f "$LAB_ENV_FILE" ]; then ok "$(basename "$LAB_ENV_FILE") present"; else ok "no $(basename "$LAB_ENV_FILE"): defaults only (copy lab.env.example to change any)"; fi
   if [ -d "$AVENT_INTEGRATION_SRC/custom_components/philips_avent" ]; then ok "aventproxy checkout: the Avent add-on is on (LAB_AVENT=$LAB_AVENT)"; else ok "no aventproxy checkout: the lab's Home Assistant runs without the Avent add-on"; fi
   [ "$problems" -eq 0 ] && echo "no problems found" || { echo "$problems problem(s)"; return 1; }
 }
@@ -91,6 +95,12 @@ up() {
       *) echo "unknown option: $arg" >&2; exit 2 ;;
     esac
   done
+  # One emulator at a time: instances share adb's port 5037, the emulator's port and CDP_PORT.
+  local other
+  other=$(docker ps --filter label=com.docker.compose.service=emulator \
+    --format '{{.Names}} {{.Label "com.docker.compose.project"}}' | awk -v p="$EMU_PROJECT" '$2 ~ /^ha-companion-lab/ && $2 != p {print $1}') ||
+    { echo "Docker is not reachable" >&2; exit 1; }
+  [ -z "$other" ] || { echo "another lab's emulator runs ($other): stop it first (LAB_INSTANCE=... ./lab down)" >&2; exit 1; }
   if [ -z "$own" ]; then "$LAB/stack/stack.sh" up $bridge; fi
   if [ -n "$gpu" ]; then
     [ -e /dev/dri/renderD128 ] || { echo "no render node /dev/dri/renderD128" >&2; exit 1; }
@@ -108,7 +118,7 @@ up() {
   # user, about two minutes). A Home Assistant that rejects the app's old login (e.g. a new lab HA
   # on the same address) makes the app forget its server: this catches that too.
   local mark
-  mark="$LAB_STATE_DIR/app-login-$(printf '%s' "$HA_URL_EMULATOR" | sha256sum | cut -c1-12)"
+  mark="$LAB_STATE_DIR/app-login${LAB_INSTANCE:+-$LAB_INSTANCE}-$(printf '%s' "$HA_URL_EMULATOR" | sha256sum | cut -c1-12)"
   if [ ! -f "$mark" ] || ! fresh_app 2>/dev/null; then
     echo "logging the app in to $HA_URL_EMULATOR as the test user (about two minutes)..."
     if [ -z "$own" ]; then stack_pinned "$LAB/setup/app-login.sh" "$HA_URL_EMULATOR"
@@ -119,11 +129,12 @@ up() {
 
 status() {
   local s
-  s=$(docker inspect -f '{{.State.Status}}' ha-companion-lab-emulator-1 2>/dev/null || echo absent)
+  s=$(docker inspect -f '{{.State.Status}}' "$EMU_CONTAINER" 2>/dev/null) || s=absent
+  echo "instance: ${LAB_INSTANCE:-(default)}; settings: $([ -f "$LAB_ENV_FILE" ] && basename "$LAB_ENV_FILE" || echo 'defaults only')"
   echo "emulator container: $s$(emulator_ready 2>/dev/null && echo ', ready' || true)"
   if [ "$s" = running ]; then
     echo "app: pid $(app_pid || true)"
-    echo "renderer: $(docker exec ha-companion-lab-emulator-1 sh -c 'grep -m1 "Graphics Adapter Android" /data/out/emulator.log 2>/dev/null' | sed 's/.*Translator //' || echo '?')"
+    echo "renderer: $(docker exec "$EMU_CONTAINER" sh -c 'grep -m1 "Graphics Adapter Android" /data/out/emulator.log 2>/dev/null' | sed 's/.*Translator //' || echo '?')"
     forward_devtools >/dev/null 2>&1 &&
       echo "page: $(echo 'location.pathname' | "$LAB/tools/cdp.sh" 2>/dev/null || echo '?')"
   fi
