@@ -53,3 +53,16 @@ Pitfalls specific to video and to the card are in their layers' READMEs.
   Picture-in-picture), Home hides the page as on a real Pixel (10-11-2026: the last frame's time
   label on return). The lab keeps Android's default (on); `APP_PIP=off lab card ...` measures the
   other case. Screen off (`lab key off`) hides the page either way.
+- **A Home Assistant restart and the app's two websockets** (29-11 and 30-11-2026: release 2026.11.1
+  and debug builds, the lab's Home Assistant 2026.11.0, Android 17 emulator, WebView 145 on 30-11, 3
+  stops per app state; no real phone, no other Android or WebView version). The app keeps a native
+  websocket and the dashboard's websocket in the WebView. When Home Assistant stops, the WebView
+  answers its close frame within about 12 ms but closes the TCP connection only 2.0 s later
+  (Chromium's source gives the server 2 s to close first); the native websocket of 2026.11.1 never
+  answered ([home-assistant/android#8010](https://github.com/home-assistant/android/issues/8010)),
+  so the stop waited Home Assistant's 10 s close timeout. The app's state changes this: after Home
+  for 60 s the WebView's websocket stayed open; in forced deep doze (screen off, `dumpsys battery
+  unplug`, `dumpsys deviceidle force-idle`, 60 s; debug builds) it had closed 6-7 s before the stop.
+  Name the app's state with every stop timing, and take the stop stage from Home Assistant's log
+  (`homeassistant_stop` to `homeassistant_final_write`; `logger:` with `homeassistant.core: debug`),
+  not from `docker stop`'s wall time, which added about 4.7 s here.
