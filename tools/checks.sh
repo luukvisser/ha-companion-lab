@@ -53,7 +53,7 @@ case "${1:-}" in
     trivy fs -v "$ROOT/stack/requirements.txt:/scan/stack/requirements.txt:ro" \
       -v "$ROOT/tools/cdp/requirements.txt:/scan/tools/cdp/requirements.txt:ro" \
       -v "$ROOT/tools/requirements-yamllint.txt:/scan/tools/yamllint/requirements.txt:ro" \
-      -v "$ROOT/tools/mcp-ha/requirements.txt:/scan/tools/mcp-ha/requirements.txt:ro" -- /scan
+      -v "$ROOT/tools/mcp-ha/ha-mcp-pins.txt:/scan/tools/mcp-ha/requirements.txt:ro" -- /scan
     exit
     ;;
   image-audit)

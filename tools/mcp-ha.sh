@@ -10,7 +10,7 @@
 # FastMCP's) and ha-mcp's settings web page are off.
 #
 #   tools/mcp-ha.sh install   once: ha-mcp and its dependencies as wheels by version and hash
-#                             (tools/mcp-ha/requirements.txt) into $LAB_STATE_DIR/mcp-ha
+#                             (tools/mcp-ha/ha-mcp-pins.txt) into $LAB_STATE_DIR/mcp-ha
 #   tools/mcp-ha.sh           the server, read-only (an MCP client starts this)
 #   tools/mcp-ha.sh --write   the server, with writes allowed
 #
@@ -36,10 +36,10 @@ case "${1:-}" in
     mkdir -p "$DIR" && rm -rf "$DIR/venv.new"
     # Built aside and moved into place only when pip succeeded: a failed install leaves no venv.
     docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$DIR:/v" \
-      -v "$LAB_ROOT/tools/mcp-ha/requirements.txt:/r.txt:ro" "$IMAGE" sh -c \
+      -v "$LAB_ROOT/tools/mcp-ha/ha-mcp-pins.txt:/r.txt:ro" "$IMAGE" sh -c \
       'python -m venv /v/venv.new && /v/venv.new/bin/pip install -q --disable-pip-version-check --require-hashes --no-deps --only-binary :all: -r /r.txt' >&2
     rm -rf "$DIR/venv" && mv "$DIR/venv.new" "$DIR/venv"
-    say "installed $(grep -m1 '^ha-mcp==' "$LAB_ROOT/tools/mcp-ha/requirements.txt" | cut -d' ' -f1) into $DIR (remove: rm -rf $DIR)"
+    say "installed $(grep -m1 '^ha-mcp==' "$LAB_ROOT/tools/mcp-ha/ha-mcp-pins.txt" | cut -d' ' -f1) into $DIR (remove: rm -rf $DIR)"
     exit 0
     ;;
   "") read_only=true ;;

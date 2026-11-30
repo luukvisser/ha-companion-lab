@@ -108,7 +108,7 @@ setup, so the lab runs it only through `tools/mcp-ha.sh`:
   token file by the server's process: it is not on a command line or in the container's
   configuration (`docker inspect`), and it is never printed. stdout carries only the MCP protocol.
 - **Install and remove.** `tools/mcp-ha.sh install` puts ha-mcp 9.3.0 and its dependencies, as
-  wheels by version and hash (`tools/mcp-ha/requirements.txt`), into `$LAB_STATE_DIR/mcp-ha`
+  wheels by version and hash (`tools/mcp-ha/ha-mcp-pins.txt`), into `$LAB_STATE_DIR/mcp-ha`
   (default `~/ha-companion-lab-data/state`, see [settings](settings.md)); remove it with
   `rm -rf` of that folder. Trivy's audit of the requirements cannot see what ha-mcp bundles
   inside its own wheel (FastMCP, the MCP SDK, websockets).
