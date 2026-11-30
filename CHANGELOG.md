@@ -7,8 +7,10 @@ Dates are DD-MM-YYYY.
 Since then (11-11-2026):
 
 - **docs:** [a build of the app from a checkout](docs/app-builds.md) (SDK packages, build-tools,
-  LeakCanary's launcher, a signing key per build), and a pitfall on the app's two websockets at a
-  Home Assistant restart.
+  LeakCanary's launcher, a signing key per build), a pitfall on the app's two websockets at a Home
+  Assistant restart, and [MCP servers](docs/mcp.md): chrome-devtools-mcp tested on the app's
+  WebView (works; hides `visibilitychange` while attached), with a configuration that keeps its
+  telemetry off.
 - **audio by default:** the test camera streams `pattern_pcma` (with G.711 audio) and the emulator
   has a silent sound card (`EMULATOR_AUDIO=silent`); fixes for `lab up` after `lab down`, a stale
   AVD lock, and the stream recorded in `meta.json`.

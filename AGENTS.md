@@ -93,6 +93,11 @@ The app logs in with a test user, never with a real account.
   (`bg-video.sh`). A page log counts an undecoded, still blank `<img>` as shown.
 - Live video: a real dashboard (the test dashboard), not a hand-placed card.
 - Never `tools/emu.sh ui` while a password field is filled.
+- An MCP server on the app's WebView (chrome-devtools-mcp, [docs/mcp.md](docs/mcp.md)): fine for
+  scripts, screenshots and traces, but while it is attached Home and return fired no
+  `visibilitychange`; stop or disable it in the client before such a measurement and check that its
+  container is gone (`docker ps`). Never read the page's storage or websocket messages with it (the
+  test user's token).
 - Leaving fullscreen: back key, or two edge swipes.
 
 ## Afterwards

@@ -72,12 +72,13 @@ host route, which has not been run there: [other machines and the host route](do
 ## More
 
 [Settings](docs/settings.md) · [Pitfalls](docs/pitfalls.md) · [Profiling](docs/profiling.md) ·
-[App builds](docs/app-builds.md) · [GPU](docs/gpu.md) · [Devcontainer](docs/devcontainer.md) ·
-[Docker route](docker/README.md) ·
+[App builds](docs/app-builds.md) · [MCP servers](docs/mcp.md) · [GPU](docs/gpu.md) ·
+[Devcontainer](docs/devcontainer.md) · [Docker route](docker/README.md) ·
 [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md) · [THIRD_PARTY](THIRD_PARTY.md) ·
 [CHANGELOG](CHANGELOG.md)
 
-AI coding agents: [AGENTS.md](AGENTS.md) (also the Claude Code skill in `.claude/skills/`).
+AI coding agents: [AGENTS.md](AGENTS.md) (also the Claude Code skill in `.claude/skills/`); an MCP
+server on the app's WebView: [docs/mcp.md](docs/mcp.md).
 
 ## Licence and AI disclosure
 
