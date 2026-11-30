@@ -98,6 +98,8 @@ The app logs in with a test user, never with a real account.
   `visibilitychange`; stop or disable it in the client before such a measurement and check that its
   container is gone (`docker ps`). Never read the page's storage or websocket messages with it (the
   test user's token).
+- The lab's Home Assistant through MCP: `tools/mcp-ha.sh` (ha-mcp, [docs/mcp.md](docs/mcp.md)), only
+  the lab's own instance, read-only unless `--write`. Never point ha-mcp at another Home Assistant.
 - Leaving fullscreen: back key, or two edge swipes.
 
 ## Afterwards

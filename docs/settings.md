@@ -31,7 +31,7 @@ settings are read when the emulator container starts (`docker/compose.yml`): set
 | `TEST_USER_PASSWORD_FILE` | `$LAB_HA_DATA/test-user-password` | setup/ | its password (secret file) |
 | `CDP_PORT` | `9333` | lib.sh, tools/cdp | the app WebView's DevTools on this machine |
 | `OUT_DIR` | `~/ha-companion-lab-data/out` | everything | results: `<name>.json` with `<name>.meta.json` |
-| `LAB_STATE_DIR` | `~/ha-companion-lab-data/state` | lab, lib.sh | what the lab last set (card build, test stream) |
+| `LAB_STATE_DIR` | `~/ha-companion-lab-data/state` | lab, lib.sh, tools/mcp-ha.sh | what the lab last set (card build, test stream); ha-mcp's install (`mcp-ha/`, an absolute path) |
 | `PW_IMAGE` | Playwright 1.62.0 (by digest) | tools/pwa.sh | the Playwright container |
 | `PW_NODE_MODULES` | `~/ha-companion-lab-data/playwright/node_modules` | tools/pwa.sh | its `playwright-core` (`lab playwright-install`) |
 
