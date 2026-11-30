@@ -72,7 +72,8 @@ host route, which has not been run there: [other machines and the host route](do
 ## More
 
 [Settings](docs/settings.md) · [Pitfalls](docs/pitfalls.md) · [Profiling](docs/profiling.md) ·
-[GPU](docs/gpu.md) · [Devcontainer](docs/devcontainer.md) · [Docker route](docker/README.md) ·
+[App builds](docs/app-builds.md) · [GPU](docs/gpu.md) · [Devcontainer](docs/devcontainer.md) ·
+[Docker route](docker/README.md) ·
 [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md) · [THIRD_PARTY](THIRD_PARTY.md) ·
 [CHANGELOG](CHANGELOG.md)
 

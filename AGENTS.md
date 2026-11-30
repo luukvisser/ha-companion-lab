@@ -46,6 +46,10 @@ user, then the emulator with the app logged in. Check `./lab status` first: it m
   `./lab card <measurement> <builds>`, which installs each build into the lab's Home Assistant.
   Against another Home Assistant, the scripts serve a build by interception and check afterwards
   that the page ran it.
+- **A build of the app** (to test an app change): [docs/app-builds.md](docs/app-builds.md). Set
+  `PKG` to the debug package only after installing it; the lab's `monkey` launch (`launch_app`, `lab
+  key front`, `app-login.sh`, the card measurements' start and return) opens LeakCanary in a debug
+  build, so start `LaunchActivity` as the doc shows.
 - **The Avent add-on** (`LAB_AVENT`, on when an aventproxy checkout exists): a fake vendor API and,
   with `./lab up --bridge`, a simulated bridge for calls and network conditions (`netem.sh`). Never
   stream-test a real monitor: a family's parent unit comes first.
