@@ -23,6 +23,9 @@ docker/compose.yml down -v` removes it with the downloads.
 | `compose.yml` | host networking (the container's adb server is the tools' `127.0.0.1:5037`), `/dev/kvm`, volumes `sdk`, `avd`, `data` |
 | `compose.gpu.yml` | the opt-in GPU route (`./lab up --gpu`, [docs/gpu.md](../docs/gpu.md)) |
 
+
+A second lab (`LAB_INSTANCE=<name>`, [settings](../docs/settings.md)) is its own compose project:
+add `-p ha-companion-lab-<name>` to the `docker compose -f docker/compose.yml ...` commands here.
 ## Settings (on the `up` command)
 
 `EMULATOR_HW_DECODER` (default `off`: WebRTC video needs the guest's software decoders),

@@ -39,6 +39,9 @@ happens on background/return or fullscreen), or when a cause is only inferred.
 the test stream, the camera `camera.test_pattern`, the hidden test dashboard and the limited test
 user, then the emulator with the app logged in. Check `./lab status` first: it may already run.
 `./lab up --own-ha` uses the Home Assistant named in `lab.env` instead; ask the user before that.
+When the user's usual emulator and app must stay untouched (its `lab.env` or its app's login may point
+at their own Home Assistant), use a second lab: `LAB_INSTANCE=<name> ./lab up` (docs/settings.md); the
+lab's Home Assistant is shared and set up from that lab's settings.
 
 - **video/**: the test stream and the test dashboard's card:
   `video/ha-setup.sh dashboard '<card JSON>'`. Never stream-test real cameras of a household.

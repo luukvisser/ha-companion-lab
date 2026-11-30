@@ -1,5 +1,6 @@
-# Local settings (copy of lab.env.example)
+# Local settings (copy of lab.env.example), also per instance (lab.<instance>.env)
 lab.env
+lab.*.env
 # Results and builds, if pointed inside the repository
 out/
 builds/

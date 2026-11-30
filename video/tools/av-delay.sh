@@ -18,7 +18,7 @@ secs=${1:-20}
 name=${2:-$(date +%H%M%S)}
 dir="$OUT_DIR/av-delay-$name"
 mkdir -p "$dir"
-compose="docker compose -f $LAB_ROOT/docker/compose.yml"
+compose="docker compose -p $EMU_PROJECT -f $LAB_ROOT/docker/compose.yml"
 cid=$($compose ps -q emulator 2>/dev/null || true)
 [ -n "$cid" ] || { echo "the Docker route's emulator container does not run" >&2; exit 1; }
 if ! docker exec -e PULSE_SERVER=unix:/tmp/lab-pulse/native "$cid" pactl list short sinks 2>/dev/null | grep -q labsink; then

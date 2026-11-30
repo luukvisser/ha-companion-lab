@@ -4,6 +4,7 @@
 #   VIEWER=1 docker compose -f docker/compose.yml up -d       # watch: the URL in /data/viewer-url (README)
 #   docker compose -f docker/compose.yml logs -f emulator     # first start: downloads, boot
 #   docker compose -f docker/compose.yml stop                 # stops the emulator cleanly
+#   (a second lab, LAB_INSTANCE=<name>: add -p ha-companion-lab-<name>; docs/settings.md)
 #
 # Linux with KVM only: Docker on macOS or Windows has no /dev/kvm (use the host route there).
 name: ha-companion-lab
@@ -51,6 +52,8 @@ services:
       # The lab's settings, from lab.env or the environment (see lab.env.example).
       - API_LEVEL=${API_LEVEL:-37}
       - AVD_NAME=${AVD_NAME:-ha-companion-lab}
+      # LAB_INSTANCE: the scripts in the container read lab.<instance>.env, not lab.env.
+      - LAB_INSTANCE=${LAB_INSTANCE:-}
       - COMPANION_VERSION=${COMPANION_VERSION:-2026.11.1}
       - PKG=${PKG:-io.homeassistant.companion.android.minimal}
       - CDP_PORT=${CDP_PORT:-9333}
@@ -64,6 +67,9 @@ services:
       - data:/data
 
 volumes:
+  # One SDK for every lab instance (LAB_INSTANCE: its own project, so its own avd and data):
+  # downloaded and licence-accepted once. The default project's own name, so nothing moves.
   sdk:
+    name: ha-companion-lab_sdk
   avd:
   data:

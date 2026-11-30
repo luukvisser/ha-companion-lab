@@ -48,7 +48,7 @@ branch, on the Docker route with the Android 17 emulator and WebView 145.
 ## Installing and running
 
 Start the lab as usual first (`./lab up`, with the release app), then switch to the debug build.
-From the lab's folder:
+From the lab's folder (for a second lab, set `LAB_INSTANCE` before sourcing `lib.sh`):
 
 ```bash
 . ./lib.sh

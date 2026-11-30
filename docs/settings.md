@@ -9,6 +9,22 @@ files (mode 600), named by the `*_FILE` settings, and no script prints them.
 settings are read when the emulator container starts (`docker/compose.yml`): set them on the
 `lab up` / `docker compose up` command. *Run* settings are read by one measurement, on its command.
 
+**A second lab (`LAB_INSTANCE`).** `LAB_INSTANCE=<name> ./lab ...` (lower-case letters, digits and
+`-`, not `stack`; set in the environment only, never in a settings file) runs a lab with its own
+emulator container, AVD (`ha-companion-lab-<name>`, with the app's login) and data volume, its own
+settings file `lab.<name>.env` (never `lab.env`, also inside the container), and its own results
+under `~/ha-companion-lab-data/instances/<name>/out`. The SDK volume, `LAB_STATE_DIR` and the lab's
+Home Assistant are shared; `lab up` sets that Home Assistant up from the settings of the lab that
+starts it (Compose warns that the SDK volume "was created for project ha-companion-lab": expected,
+it is used as is). Use it to test something without touching your usual lab's emulator and app, for
+example when your `lab.env` points at your own Home Assistant and its app is logged in there. One
+emulator runs at a time (they share adb's port, the emulator's port and `CDP_PORT`): `lab up`
+refuses while another lab's emulator runs. The `docker compose -f docker/compose.yml ...` commands
+in docker/README.md need `-p ha-companion-lab-<name>` for an instance. Remove an instance with
+`LAB_INSTANCE=<name> ./lab down`, then `docker rm ha-companion-lab-<name>-emulator-1` and `docker
+volume rm ha-companion-lab-<name>_avd ha-companion-lab-<name>_data`, and its folder under
+`instances/` (not `docker compose down -v`, which would also remove the shared SDK volume).
+
 ## Core: emulator, app, DevTools
 
 | Setting | Default | Read by | What |
@@ -16,7 +32,7 @@ settings are read when the emulator container starts (`docker/compose.yml`): set
 | `SDK_DIR` | `~/android-sdk` | setup/ | where the SDK pieces are installed (host route) |
 | `API_LEVEL` | `37` | setup/ | the system image's Android API level (37 = Android 17) |
 | `SDK_ABI` | the host's (x86_64 / arm64-v8a) | setup/ | the image's ABI |
-| `AVD_NAME` | `ha-companion-lab` | setup/, lib.sh | the AVD; only an emulator running it is ever driven |
+| `AVD_NAME` | `ha-companion-lab` (an instance: `ha-companion-lab-<name>`) | setup/, lib.sh | the AVD; only an emulator running it is ever driven |
 | `AVD_WIDTH`, `AVD_HEIGHT`, `AVD_DENSITY` | `1080`, `2400`, `420` | setup/create-avd.sh | the phone's screen |
 | `EMULATOR_PORT` | `5554` | setup/start-emulator.sh | the emulator's console port (its serial is `emulator-<port>`) |
 | `BOOT_TIMEOUT_STEPS` | `90` (× 4 s) | setup/start-emulator.sh | how long to wait for the boot |
@@ -30,8 +46,8 @@ settings are read when the emulator container starts (`docker/compose.yml`): set
 | `TEST_USER`, `TEST_USER_NAME` | `companion-lab`, `Companion lab` | setup/ha-test-user.sh | the limited user the app logs in with |
 | `TEST_USER_PASSWORD_FILE` | `$LAB_HA_DATA/test-user-password` | setup/ | its password (secret file) |
 | `CDP_PORT` | `9333` | lib.sh, tools/cdp | the app WebView's DevTools on this machine |
-| `OUT_DIR` | `~/ha-companion-lab-data/out` | everything | results: `<name>.json` with `<name>.meta.json` |
-| `LAB_STATE_DIR` | `~/ha-companion-lab-data/state` | lab, lib.sh, tools/mcp-ha.sh | what the lab last set (card build, test stream); ha-mcp's install (`mcp-ha/`, an absolute path) |
+| `OUT_DIR` | `~/ha-companion-lab-data/out` (an instance: `.../instances/<name>/out`) | everything | results: `<name>.json` with `<name>.meta.json` (which records the instance) |
+| `LAB_STATE_DIR` | `~/ha-companion-lab-data/state` (shared by every instance) | lab, lib.sh, tools/mcp-ha.sh | what the lab last set (card build, test stream); ha-mcp's install (`mcp-ha/`, an absolute path) |
 | `PW_IMAGE` | Playwright 1.62.0 (by digest) | tools/pwa.sh | the Playwright container |
 | `PW_NODE_MODULES` | `~/ha-companion-lab-data/playwright/node_modules` | tools/pwa.sh | its `playwright-core` (`lab playwright-install`) |
 
