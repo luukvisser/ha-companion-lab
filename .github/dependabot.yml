@@ -2,8 +2,9 @@
 # Not covered, updated by hand: the Home Assistant image (stack/compose.yml's HA_IMAGE build
 # argument, kept at the release the lab is tested with; stack/Dockerfile's FROM ${HA_IMAGE} is not
 # read), the go2rtc and MediaMTX images in lab.env.example, the tool images in tools/checks.sh and
-# tools/mcp-ha.sh, the VirtualGL download in docker/Dockerfile, the Alpine packages in
-# stack/Dockerfile and the npm version in emulator-smoke.yml.
+# tools/mcp-ha.sh, ha-mcp and its pins (tools/mcp-ha/ha-mcp-pins.txt, regenerated as a whole: its
+# header), the VirtualGL download in docker/Dockerfile, the Alpine packages in stack/Dockerfile and
+# the npm version in emulator-smoke.yml.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -19,7 +20,7 @@ updates:
 
   # The hash-pinned requirements files (versions and hashes are updated together). /tools covers
   # tools/requirements-yamllint.txt (any *.txt with "requirements" in its name) and the
-  # requirements.txt files one directory down, tools/cdp/ and tools/mcp-ha/.
+  # requirements.txt one directory down, tools/cdp/.
   - package-ecosystem: pip
     directories:
       - /stack
