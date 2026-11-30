@@ -1,9 +1,9 @@
 # ha-mcp and its dependencies for tools/mcp-ha.sh, installed with --require-hashes --no-deps
 # --only-binary :all: into python:3.14-slim (pinned in the script). Generated 30-11-2026 from
 # "ha-mcp==9.3.0" with: uv pip compile --generate-hashes --universal --python-version 3.14
-# Not named requirements*.txt on purpose: Dependabot would bump these pins one by one past
-# what ha-mcp allows (it bumped pydantic-monty to 1.6.0; ha-mcp 9.3.0 pins 0.0.18). To update,
-# change the ha-mcp version and run the command above again.
+# Dependabot must not bump these pins one by one past what ha-mcp allows (it bumped
+# pydantic-monty to 1.6.0 in #18; ha-mcp 9.3.0 pins 0.0.18): .github/dependabot.yml excludes this
+# folder. To update, change the ha-mcp version and run the command above again.
 aiofile==3.12.3 \
     --hash=sha256:5c1bcc9e929c50834608e8cc1a4cc1d7503eb60c15a535b779fd39e2f372c017 \
     --hash=sha256:caa6aa746b5e47e2165f7abd741b6415e49cf4d44fddc0f61844612cc3924d41

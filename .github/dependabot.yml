@@ -19,12 +19,16 @@ updates:
     open-pull-requests-limit: 3
 
   # The hash-pinned requirements files (versions and hashes are updated together). /tools covers
-  # tools/requirements-yamllint.txt (any *.txt with "requirements" in its name) and the
-  # requirements.txt one directory down, tools/cdp/.
+  # tools/requirements-yamllint.txt and tools/cdp/requirements.txt; it also read
+  # tools/mcp-ha/ha-mcp-pins.txt (#18), which exclude-paths keeps out.
   - package-ecosystem: pip
     directories:
       - /stack
       - /tools
+    # ha-mcp's pins are regenerated as a whole (tools/mcp-ha/ha-mcp-pins.txt, its header): Dependabot
+    # bumped pydantic-monty there past ha-mcp's own pin (#18). Patterns are relative to each directory.
+    exclude-paths:
+      - "mcp-ha/**"
     schedule:
       interval: weekly
     cooldown:
