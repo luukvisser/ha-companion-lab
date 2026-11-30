@@ -77,8 +77,8 @@ host route, which has not been run there: [other machines and the host route](do
 [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md) · [THIRD_PARTY](THIRD_PARTY.md) ·
 [CHANGELOG](CHANGELOG.md)
 
-AI coding agents: [AGENTS.md](AGENTS.md) (also the Claude Code skill in `.claude/skills/`); an MCP
-server on the app's WebView: [docs/mcp.md](docs/mcp.md).
+AI coding agents: [AGENTS.md](AGENTS.md) (also the Claude Code skill in `.claude/skills/`); MCP
+servers on the app's WebView and the lab's Home Assistant: [docs/mcp.md](docs/mcp.md).
 
 ## Licence and AI disclosure
 

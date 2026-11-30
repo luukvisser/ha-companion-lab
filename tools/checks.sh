@@ -52,7 +52,8 @@ case "${1:-}" in
     # mounted under that name (tools/requirements-yamllint.txt is not found under its own).
     trivy fs -v "$ROOT/stack/requirements.txt:/scan/stack/requirements.txt:ro" \
       -v "$ROOT/tools/cdp/requirements.txt:/scan/tools/cdp/requirements.txt:ro" \
-      -v "$ROOT/tools/requirements-yamllint.txt:/scan/tools/yamllint/requirements.txt:ro" -- /scan
+      -v "$ROOT/tools/requirements-yamllint.txt:/scan/tools/yamllint/requirements.txt:ro" \
+      -v "$ROOT/tools/mcp-ha/requirements.txt:/scan/tools/mcp-ha/requirements.txt:ro" -- /scan
     exit
     ;;
   image-audit)
