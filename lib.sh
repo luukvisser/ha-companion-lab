@@ -224,10 +224,10 @@ app_pip() {
   "$ADB" shell appops set "$PKG" PICTURE_IN_PICTURE "$mode" </dev/null
 }
 
-# fresh_app: start the app fresh and wait until its WebView has a page on DevTools (the socket appears only
-# once it loads). Up to 5 launches: the WebView crashes at start now and then (below).
+# fresh_app: start the app fresh and wait until its WebView's page is connected to Home Assistant
+# (tools/cdp/connected.py). Up to 5 launches: the WebView crashes at start now and then (below).
 fresh_app() {
-  local try pages pid
+  local try pages pid rc
   # Picture-in-picture as set (APP_PIP, default on): `APP_PIP=off lab card ...` measures with it off.
   app_pip "$APP_PIP" || return 1
   for try in 1 2 3 4 5; do
@@ -240,19 +240,18 @@ fresh_app() {
       pages=$(curl -sf "http://127.0.0.1:$CDP_PORT/json" 2>/dev/null || true)
       case "$pages" in
         *'"type": "page"'*)
-          # The WebView sometimes crashes about 1 s into the page load (SIGSEGV, 3-5 of 10
-          # starts, with and without the WebView flag, 10-11-2026): only a page that is still
-          # there 5 s later, in the same process, counts.
+          # The WebView sometimes crashes during the page load (SIGSEGV, 3-5 of 10 starts on
+          # 10-11-2026; 6 of 20 on 01-12-2026, all before the frontend's hass.connected, none
+          # after it in 20 starts): only a page that connects, in the same process, counts.
           pid=$(app_pid)
-          sleep 5
-          pages=$(curl -sf "http://127.0.0.1:$CDP_PORT/json" 2>/dev/null || true)
-          if [ -n "$pid" ] && [ "$(app_pid)" = "$pid" ]; then
-            case "$pages" in *'"type": "page"'*) return 0 ;; esac
-          fi
+          rc=0
+          lab_py /lab/tools/cdp/connected.py 30 </dev/null || rc=$?
+          [ "$rc" != 2 ] || return 1  # the login page: not logged in (connected.py said so)
+          [ "$rc" = 0 ] && [ -n "$pid" ] && [ "$(app_pid)" = "$pid" ] && return 0
           break ;;
       esac
     done
-    echo "no page on DevTools after launch $try; relaunching" >&2
+    echo "no connected page after launch $try; relaunching" >&2
   done
   return 1
 }

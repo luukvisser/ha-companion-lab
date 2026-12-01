@@ -113,13 +113,14 @@ up() {
   for _ in $(seq 180); do emulator_ready && break; sleep 5; done
   emulator_ready || { echo "not ready after 15 min: ${COMPOSE[*]} logs emulator" >&2; exit 1; }
   echo "ready: adb on 127.0.0.1:5037, the app's DevTools on 127.0.0.1:$CDP_PORT"
-  # The app's login (it lives in the emulator's avd volume). The app is started fresh: a WebView page
-  # means it is logged in; none, or no record of a login for this address, means log in (the test
-  # user, about two minutes). A Home Assistant that rejects the app's old login (e.g. a new lab HA
-  # on the same address) makes the app forget its server: this catches that too.
+  # The app's login (it lives in the emulator's avd volume). The app is started fresh: a page
+  # connected to Home Assistant means it is logged in; none, or no record of a login for this
+  # address, means log in (the test user, about two minutes). A Home Assistant that rejects the
+  # app's old login (e.g. a new lab HA on the same address) makes the app forget its server: this
+  # catches that too.
   local mark
   mark="$LAB_STATE_DIR/app-login${LAB_INSTANCE:+-$LAB_INSTANCE}-$(printf '%s' "$HA_URL_EMULATOR" | sha256sum | cut -c1-12)"
-  if [ ! -f "$mark" ] || ! fresh_app 2>/dev/null; then
+  if [ ! -f "$mark" ] || ! fresh_app; then
     echo "logging the app in to $HA_URL_EMULATOR as the test user (about two minutes)..."
     if [ -z "$own" ]; then stack_pinned "$LAB/setup/app-login.sh" "$HA_URL_EMULATOR"
     else "$LAB/setup/app-login.sh" "$HA_URL_EMULATOR"; fi
