@@ -184,7 +184,20 @@ forward_devtools() {
 
 # Start the app. `</dev/null`: adb shell reads stdin, and inside a `while read` loop it would eat
 # the loop's input.
-launch_app() { "$ADB" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 </dev/null >/dev/null 2>&1; }
+# The app's own launcher activity, with the action, category and flags (NEW_TASK and
+# RESET_TASK_IF_NEEDED, 0x10200000) that monkey sent. Not monkey: a debug build has a second
+# launcher activity (LeakCanary's), which monkey opened instead of the app.
+app_launch_cmd() {
+  echo "am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $PKG/$APP_ACTIVITY"
+}
+# `am start` exits 1 when the activity does not exist (no app, a wrong APP_ACTIVITY), with "Error"
+# lines that say so; those go to stderr. A task already on top or brought to the front is exit 0.
+launch_app() {
+  local out rc=0
+  out=$("$ADB" shell "$(app_launch_cmd)" </dev/null 2>&1) || rc=$?
+  [ "$rc" = 0 ] || printf '%s\n' "$out" | grep '^Error' >&2 || echo "starting $PKG/$APP_ACTIVITY failed (exit $rc)" >&2
+  return "$rc"
+}
 
 # Ways out of the app and back, for scripts and `lab key`. They differ in what the page sees
 # (measured 10-11-2026): out of fullscreen all three hide the page; in fullscreen `home` does NOT
@@ -202,7 +215,7 @@ leave_app() {
 }
 return_cmd() {
   case "${1:-home}" in
-    home | switcher) echo "monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1" ;;
+    home | switcher) echo "$(app_launch_cmd) >/dev/null 2>&1" ;;
     off) echo "input keyevent 224; sleep 0.5; wm dismiss-keyguard" ;;
     *) echo "unknown way back: $1" >&2; return 2 ;;
   esac
@@ -317,7 +330,7 @@ lab_py() {
     ha-companion-lab-py python -I -u "$@"
 }
 export LAB_HA_DATA LAB_HA_PORT LAB_WEBRTC_PORT LAB_AVENT LAB_AVENT_LAN
-export CDP_PORT CARD_PREFIX OVERLAY_CAMERA HA_URL PKG TEST_PATH OTHER_PATH CARD_CROP
+export CDP_PORT CARD_PREFIX OVERLAY_CAMERA HA_URL PKG APP_ACTIVITY TEST_PATH OTHER_PATH CARD_CROP
 export APP_PIP
 export TEST_USER TEST_USER_NAME TEST_USER_PASSWORD_FILE HA_URL_EMULATOR TESTSTREAM_PORT
 export LAB_GO2RTC_IMAGE LAB_MEDIAMTX_IMAGE

@@ -14,7 +14,7 @@ shift
 # A lower CPU share for the container itself (`nice` on the docker command would only lower the
 # client): measurements on the emulator compete for the same cores.
 exec docker run --rm --cpu-shares 256 --network host -u "$(id -u):$(id -g)" -e HOME=/tmp \
-  -e NODE_PATH=/w/node_modules -e ANDROID_SERIAL -e PKG -e CARD_PREFIX -e TEST_PATH -e OTHER_PATH -e OVERLAY_CAMERA \
+  -e NODE_PATH=/w/node_modules -e ANDROID_SERIAL -e PKG -e APP_ACTIVITY -e CARD_PREFIX -e TEST_PATH -e OTHER_PATH -e OVERLAY_CAMERA \
   -v "$PW_NODE_MODULES:/w/node_modules:ro" -v "$LAB_ROOT:/lab:ro" \
   -v "$BUILDS_DIR:/builds:ro" -v "$OUT_DIR:/out" \
   "$PW_IMAGE" node "/lab/$S" "$@"

@@ -17,6 +17,7 @@ module.exports = {
   pickDevice,
   // Core: the Companion app's package (`.minimal` for the GitHub "minimal" APK).
   PKG: process.env.PKG || 'io.homeassistant.companion.android.minimal',
+  APP_ACTIVITY: process.env.APP_ACTIVITY || 'io.homeassistant.companion.android.launch.LaunchActivity',
   // Core: any page to navigate to when a script needs to leave the page under test.
   OTHER_PATH: process.env.OTHER_PATH || '/profile/general',
   // Video layer: the hidden test dashboard (video/ha-setup.sh dashboard).
