@@ -22,6 +22,7 @@ mkdir -p "$(dirname "$APK")"
 [ "$(sha256_of "$APK")" = "$DIGEST" ] || { echo "SHA-256 mismatch for $APK" >&2; exit 1; }
 echo "APK $VERSION: SHA-256 $DIGEST, as GitHub lists it"
 "$ADB" install -r "$APK" | tail -1
+snapshot_drop  # a snapshot load would bring the previous install back
 # Android 17 asks for "nearby devices" (the local-network permission) on first use; denied, the app
 # times out silently on a LAN address. Grant it up front (fails harmlessly on older Android).
 "$ADB" shell pm grant "$PKG" android.permission.ACCESS_LOCAL_NETWORK 2>/dev/null &&

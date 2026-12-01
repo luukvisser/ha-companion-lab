@@ -52,6 +52,8 @@ services:
       # The lab's settings, from lab.env or the environment (see lab.env.example).
       - API_LEVEL=${API_LEVEL:-37}
       - AVD_NAME=${AVD_NAME:-ha-companion-lab}
+      # EMULATOR_SNAPSHOT=on: start from the lab's snapshot when it fits (setup/snapshot.sh).
+      - EMULATOR_SNAPSHOT=${EMULATOR_SNAPSHOT:-off}
       # LAB_INSTANCE: the scripts in the container read lab.<instance>.env, not lab.env.
       - LAB_INSTANCE=${LAB_INSTANCE:-}
       - COMPANION_VERSION=${COMPANION_VERSION:-2026.11.1}

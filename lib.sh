@@ -237,10 +237,10 @@ app_pip() {
   "$ADB" shell appops set "$PKG" PICTURE_IN_PICTURE "$mode" </dev/null
 }
 
-# fresh_app: start the app fresh and wait until its WebView has a page on DevTools (the socket appears only
-# once it loads). Up to 5 launches: the WebView crashes at start now and then (below).
+# fresh_app: start the app fresh and wait until its WebView's page is connected to Home Assistant
+# (tools/cdp/connected.py). Up to 5 launches: the WebView crashes at start now and then (below).
 fresh_app() {
-  local try pages pid
+  local try pages pid rc
   # Picture-in-picture as set (APP_PIP, default on): `APP_PIP=off lab card ...` measures with it off.
   app_pip "$APP_PIP" || return 1
   for try in 1 2 3 4 5; do
@@ -253,19 +253,18 @@ fresh_app() {
       pages=$(curl -sf "http://127.0.0.1:$CDP_PORT/json" 2>/dev/null || true)
       case "$pages" in
         *'"type": "page"'*)
-          # The WebView sometimes crashes about 1 s into the page load (SIGSEGV, 3-5 of 10
-          # starts, with and without the WebView flag, 10-11-2026): only a page that is still
-          # there 5 s later, in the same process, counts.
+          # The WebView sometimes crashes during the page load (SIGSEGV, 3-5 of 10 starts on
+          # 10-11-2026; 6 of 20 on 01-12-2026, all before the frontend's hass.connected, none
+          # after it in 20 starts): only a page that connects, in the same process, counts.
           pid=$(app_pid)
-          sleep 5
-          pages=$(curl -sf "http://127.0.0.1:$CDP_PORT/json" 2>/dev/null || true)
-          if [ -n "$pid" ] && [ "$(app_pid)" = "$pid" ]; then
-            case "$pages" in *'"type": "page"'*) return 0 ;; esac
-          fi
+          rc=0
+          lab_py /lab/tools/cdp/connected.py 30 </dev/null || rc=$?
+          [ "$rc" != 2 ] || return 1  # the login page: not logged in (connected.py said so)
+          [ "$rc" = 0 ] && [ -n "$pid" ] && [ "$(app_pid)" = "$pid" ] && return 0
           break ;;
       esac
     done
-    echo "no page on DevTools after launch $try; relaunching" >&2
+    echo "no connected page after launch $try; relaunching" >&2
   done
   return 1
 }
@@ -319,6 +318,35 @@ json.dump({
 }, open(sys.argv[1], "w"), indent=1)
 PY
   export LAB_META_FILE="/out/$name.meta.json"
+}
+
+# The quickboot snapshot (setup/snapshot.sh, EMULATOR_SNAPSHOT=on). Its fingerprint: everything a
+# snapshot depends on; one saved under another fingerprint is not loaded.
+SNAPSHOT_NAME=lab-golden
+snapshot_dir() { echo "$HOME/.android/avd/$AVD_NAME.avd/snapshots/$SNAPSHOT_NAME"; }
+snapshot_fingerprint() {
+  local sysdir
+  sysdir=$( (cd "$SDK_DIR" && ls -d system-images/android-"$API_LEVEL"*/google_apis/"$SDK_ABI" 2>/dev/null | head -1) || true)
+  {
+    grep -h '^Pkg.Revision' "$SDK_DIR/emulator/source.properties" "$SDK_DIR/$sysdir/source.properties" 2>/dev/null || true
+    sha256_of "$HOME/.android/avd/$AVD_NAME.avd/config.ini" 2>/dev/null || true
+    echo "gpu=${EMULATOR_GPU:-swiftshader_indirect} features=${EMULATOR_FEATURES:-} hwdec=${EMULATOR_HW_DECODER:-off}"
+    echo "audio=${EMULATOR_AUDIO:-silent} vgl=${EMULATOR_VGL:-0}"
+  } | { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi; } | cut -c1-16
+}
+snapshot_usable() {
+  local dir
+  dir=$(snapshot_dir)
+  [ -d "$dir" ] && [ "$(cat "$dir.fingerprint" 2>/dev/null)" = "$(snapshot_fingerprint)" ]
+}
+# Drops the snapshot where the emulator runs (its container on the Docker route): before the app's
+# install and login, which a later snapshot load would undo.
+snapshot_drop() {
+  if [ ! -f /.dockerenv ] && [ "$(docker inspect -f '{{.State.Running}}' "$EMU_CONTAINER" 2>/dev/null)" = true ]; then
+    docker exec "$EMU_CONTAINER" /lab/setup/snapshot.sh drop >/dev/null 2>&1 || true
+  else
+    rm -rf "$(snapshot_dir)" "$(snapshot_dir).fingerprint"
+  fi
 }
 
 # Run a Python script from the lab in the ha-companion-lab-py image, on the host network.

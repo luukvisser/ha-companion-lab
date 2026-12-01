@@ -30,7 +30,8 @@ add `-p ha-companion-lab-<name>` to the `docker compose -f docker/compose.yml ..
 
 `EMULATOR_HW_DECODER` (default `off`: WebRTC video needs the guest's software decoders),
 `EMULATOR_AUDIO` (`silent`, or `none` for no sound card), `EMULATOR_GPU`, `APP_PIP`,
-`LAB_MIC=1` (the lab microphone: a 1 kHz test tone), `VIEWER=1` (watch it in a browser). All of
+`LAB_MIC=1` (the lab microphone: a 1 kHz test tone), `VIEWER=1` (watch it in a browser),
+`EMULATOR_SNAPSHOT=on` (start from a snapshot instead of a cold boot; `lab snapshot`). All of
 them: [docs/settings.md](../docs/settings.md).
 
 ## Watching it: the viewer

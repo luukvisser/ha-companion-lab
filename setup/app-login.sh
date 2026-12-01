@@ -12,6 +12,7 @@ set -euo pipefail
 . "$(dirname "$0")/../lib.sh"
 URL=${1:?usage: app-login.sh <HA URL from the emulator, e.g. http://localhost:8124>}
 [ -s "$TEST_USER_PASSWORD_FILE" ] || { echo "no test user password at $TEST_USER_PASSWORD_FILE: run setup/ha-test-user.sh create first" >&2; exit 1; }
+snapshot_drop  # a snapshot load would bring the previous login state back
 
 # Texts of the screen, one per line (only for screens without a password field).
 # emu.sh prints each text as a Python string literal: in single quotes, or in double quotes when

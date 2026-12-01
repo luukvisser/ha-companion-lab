@@ -13,6 +13,9 @@
 #   lab status              what runs, what the app shows, which card build, stream and card
 #                           configuration the test dashboard has
 #   lab down [--all]        stops the emulator; --all also the lab's Home Assistant
+#   lab snapshot save|drop|status
+#                           the snapshot EMULATOR_SNAPSHOT=on starts from (lab up saves it once
+#                           the guest settled; docs/settings.md)
 #   LAB_INSTANCE=<name> lab ...   a second lab: its own emulator, AVD, settings file
 #                           (lab.<name>.env) and results folder (docs/settings.md)
 #   lab shot [name]         a screenshot to $OUT_DIR/<name>.png
@@ -114,18 +117,28 @@ up() {
   for _ in $(seq 180); do emulator_ready && break; sleep 5; done
   emulator_ready || { echo "not ready after 15 min: ${COMPOSE[*]} logs emulator" >&2; exit 1; }
   echo "ready: adb on 127.0.0.1:5037, the app's DevTools on 127.0.0.1:$CDP_PORT"
-  # The app's login (it lives in the emulator's avd volume). The app is started fresh: a WebView page
-  # means it is logged in; none, or no record of a login for this address, means log in (the test
-  # user, about two minutes). A Home Assistant that rejects the app's old login (e.g. a new lab HA
-  # on the same address) makes the app forget its server: this catches that too.
+  # The app's login (it lives in the emulator's avd volume). The app is started fresh: a page
+  # connected to Home Assistant means it is logged in; none, or no record of a login for this
+  # address, means log in (the test user, about two minutes). A Home Assistant that rejects the
+  # app's old login (e.g. a new lab HA on the same address) makes the app forget its server: this
+  # catches that too.
   local mark
   mark="$LAB_STATE_DIR/app-login${LAB_INSTANCE:+-$LAB_INSTANCE}-$(printf '%s' "$HA_URL_EMULATOR" | sha256sum | cut -c1-12)"
-  if [ ! -f "$mark" ] || ! fresh_app 2>/dev/null; then
+  local ready=""
+  if [ -f "$mark" ] && fresh_app; then ready=1
+  else
     echo "logging the app in to $HA_URL_EMULATOR as the test user (about two minutes)..."
     if [ -z "$own" ]; then stack_pinned "$LAB/setup/app-login.sh" "$HA_URL_EMULATOR"
     else "$LAB/setup/app-login.sh" "$HA_URL_EMULATOR"; fi
-    fresh_app >/dev/null && mkdir -p "$LAB_STATE_DIR" && touch "$mark" && echo "app logged in"
+    fresh_app >/dev/null && mkdir -p "$LAB_STATE_DIR" && touch "$mark" && ready=1 && echo "app logged in"
   fi
+  # EMULATOR_SNAPSHOT=on (the container's setting): the logged-in app with its page connected
+  # becomes the start point, saved once the guest settled. Not saved is no failure: the lab runs.
+  if [ -n "$ready" ] && [ "$(docker exec "$EMU_CONTAINER" printenv EMULATOR_SNAPSHOT 2>/dev/null)" = on ] &&
+    [[ "$(docker exec "$EMU_CONTAINER" /lab/setup/snapshot.sh status 2>/dev/null)" != *": usable" ]]; then
+    docker exec "$EMU_CONTAINER" /lab/setup/snapshot.sh save || echo "lab up goes on without a snapshot; the next one tries again"
+  fi
+  [ -n "$ready" ] || { echo "the app did not come up after the login" >&2; return 1; }
 }
 
 status() {
@@ -177,6 +190,7 @@ case "$cmd" in
     "${COMPOSE[@]}" stop
     [ "${1:-}" = --all ] && "$LAB/stack/stack.sh" down
     ;;
+  snapshot) exec docker exec "$EMU_CONTAINER" /lab/setup/snapshot.sh "$@" ;;
   shot) "$LAB/tools/emu.sh" shot "${1:-shot}" ;;
   pip)
     case "${1:-status}" in
