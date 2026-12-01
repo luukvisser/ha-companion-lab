@@ -12,7 +12,6 @@ set -euo pipefail
 . "$(dirname "$0")/../lib.sh"
 URL=${1:?usage: app-login.sh <HA URL from the emulator, e.g. http://localhost:8124>}
 [ -s "$TEST_USER_PASSWORD_FILE" ] || { echo "no test user password at $TEST_USER_PASSWORD_FILE: run setup/ha-test-user.sh create first" >&2; exit 1; }
-snapshot_drop  # a snapshot load would bring the previous login state back
 
 # Texts of the screen, one per line (only for screens without a password field).
 # emu.sh prints each text as a Python string literal: in single quotes, or in double quotes when
@@ -52,6 +51,9 @@ for _ in $(seq 1 30); do
     "$ADB" shell am force-stop "$PKG" </dev/null; launch_app; }
 done
 [ -n "$screen" ] || { echo "the app's welcome screen did not appear" >&2; exit 1; }
+# The onboarding changes the app's state from here on, which a snapshot load would bring back. Not
+# before: an app that is already logged in (exit 0 above) keeps a good snapshot.
+snapshot_drop
 at_login=""; past_login=""
 has "name this device" && past_login=1           # an earlier run already logged in
 has "Welcome home" && at_login=1                # an earlier run reached the (empty) login page
