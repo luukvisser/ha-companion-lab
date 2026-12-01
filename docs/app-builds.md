@@ -55,23 +55,22 @@ From the lab's folder (for a second lab, set `LAB_INSTANCE` before sourcing `lib
 "$ADB" install -r "$W/android/app/build/outputs/apk/minimal/debug/app-minimal-debug.apk"
 PKG=io.homeassistant.companion.android.minimal.debug
 "$ADB" shell pm grant "$PKG" android.permission.ACCESS_LOCAL_NETWORK
-"$ADB" shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER \
-  -n "$PKG/io.homeassistant.companion.android.launch.LaunchActivity"
+launch_app
 ```
 
 - **Package name.** A debug build is `io.homeassistant.companion.android.minimal.debug` (the release
   is `io.homeassistant.companion.android.minimal`). The lab's scripts take `PKG` from the
   environment or `lab.env`; set it only after the debug build is installed, or `./lab up` cannot
   start the app.
-- **LeakCanary's launcher.** A debug build has a second launcher activity, LeakCanary's. The lab
-  starts the app with `monkey` on the launcher category, and that opened LeakCanary instead of the
-  app; start the app's own activity as above. A bare `am start -n` without the action and category
-  said the activity does not exist. `monkey` is in `launch_app` and `return_cmd` in `lib.sh`, so
-  `setup/start-emulator.sh`, `setup/app-login.sh`, `lab key front` and the card measurements' app
-  start (`fresh_app`) and way back still open LeakCanary with a debug build.
+- **LeakCanary's launcher.** A debug build has a second launcher activity, LeakCanary's, and
+  `monkey` on the launcher category opened LeakCanary instead of the app. The lab starts the app's
+  own launcher activity instead (`APP_ACTIVITY`, `LaunchActivity` in both builds; `launch_app` and
+  `return_cmd` in `lib.sh`) with the flags a launcher sends. A bare `am start -n` without the action
+  and category said the activity does not exist.
 - **Logging in.** `setup/app-login.sh` fills the password over DevTools from the 600 file, never
-  through `adb input`, and never prints it. For a debug build we ran a copy with one change: after
-  `. lib.sh`, `launch_app` redefined to the `am start` line above.
+  through `adb input`, and never prints it. For a debug build we ran a copy whose `launch_app` was
+  an `am start` of `LaunchActivity` with the action and category (without the launcher's flags);
+  `launch_app` now starts that activity itself.
 - **A new signing key per build.** Each build signed with its own debug key (the signing
   certificates differed), so switching between builds of different trees meant
   `"$ADB" uninstall "$PKG"`, install, and log in again.

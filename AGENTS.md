@@ -50,9 +50,9 @@ lab's Home Assistant is shared and set up from that lab's settings.
   Against another Home Assistant, the scripts serve a build by interception and check afterwards
   that the page ran it.
 - **A build of the app** (to test an app change): [docs/app-builds.md](docs/app-builds.md). Set
-  `PKG` to the debug package only after installing it; the lab's `monkey` launch (`launch_app`, `lab
-  key front`, `app-login.sh`, the card measurements' start and return) opens LeakCanary in a debug
-  build, so start `LaunchActivity` as the doc shows.
+  `PKG` to the debug package only after installing it. The lab starts the app's own launcher
+  activity (`APP_ACTIVITY`, the same class in both builds), not `monkey`, which opens LeakCanary in
+  a debug build.
 - **The Avent add-on** (`LAB_AVENT`, on when an aventproxy checkout exists): a fake vendor API and,
   with `./lab up --bridge`, a simulated bridge for calls and network conditions (`netem.sh`). Never
   stream-test a real monitor: a family's parent unit comes first.

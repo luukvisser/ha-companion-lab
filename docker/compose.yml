@@ -56,6 +56,7 @@ services:
       - LAB_INSTANCE=${LAB_INSTANCE:-}
       - COMPANION_VERSION=${COMPANION_VERSION:-2026.11.1}
       - PKG=${PKG:-io.homeassistant.companion.android.minimal}
+      - APP_ACTIVITY=${APP_ACTIVITY:-io.homeassistant.companion.android.launch.LaunchActivity}
       - CDP_PORT=${CDP_PORT:-9333}
     volumes:
       # The repository, so the container runs the same scripts as the host route.

@@ -6,6 +6,13 @@ Dates are DD-MM-YYYY.
 
 Since then (11-11-2026):
 
+- **app start:** the lab starts the app's own launcher activity (`APP_ACTIVITY`) with `am start`
+  and the flags a launcher sends, instead of `monkey`, which opened LeakCanary in a debug build.
+  `launch_app` prints `am`'s error lines (a wrong `APP_ACTIVITY`, no app) and fails. Times that
+  include the return to the app (`lab card bg-video`'s times from the relaunch, and anything timed
+  across `return_app`) no longer include `monkey`'s own start (median 1.2 s, against 0.11 s for
+  `am start`): compare them in absolute ms only with results from after this change. Builds
+  compared within one run are not affected.
 - **`LAB_INSTANCE`:** a second lab with its own emulator, AVD, settings file and results folder,
   sharing the SDK and the lab's Home Assistant; `lab up` refuses while another lab's emulator runs.
 - **docs:** [a build of the app from a checkout](docs/app-builds.md) (SDK packages, build-tools,

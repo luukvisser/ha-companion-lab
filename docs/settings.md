@@ -39,7 +39,8 @@ volume rm ha-companion-lab-<name>_avd ha-companion-lab-<name>_data`, and its fol
 | `ANDROID_SERIAL` | the lab's running emulator | lib.sh, Playwright | the device every adb call drives |
 | `ADB_SERVER_PORT` | `5037` | lib.sh | the adb server |
 | `COMPANION_VERSION` | `2026.11.1` | setup/get-companion-apk.sh | the Companion app release |
-| `PKG` | `io.homeassistant.companion.android.minimal` | everything | the app's package |
+| `PKG` | `io.homeassistant.companion.android.minimal` | everything | the app's package (a debug build: `...minimal.debug`, docs/app-builds.md) |
+| `APP_ACTIVITY` | `io.homeassistant.companion.android.launch.LaunchActivity` | lib.sh, Playwright | the activity the lab starts the app with |
 | `HA_URL` | `http://127.0.0.1:$LAB_HA_PORT` (the lab's Home Assistant) | setup/, video/ha-setup.sh | Home Assistant as seen from this machine |
 | `HA_URL_EMULATOR` | `http://localhost:$LAB_HA_PORT` (through adb reverse) | setup/app-login.sh | Home Assistant as seen from the emulator |
 | `HA_TOKEN_FILE` | `$LAB_HA_DATA/token` | setup/, video/ha-setup.sh | file with an admin token (secret file) |
