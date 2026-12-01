@@ -3,7 +3,8 @@
 # app's onboarding (2026.11 on Android 17) with the lab's limited test user (setup/ha-test-user.sh):
 # server address, local-network access, the login (filled over DevTools from the 600 password file,
 # never typed through adb, never printed), the device name, and declines location and
-# notifications. Run it on a freshly installed app (setup/get-companion-apk.sh).
+# notifications. Run it on a freshly installed app (setup/get-companion-apk.sh), or on one that is
+# already logged in to this URL (it then exits 0).
 #
 # Never dumps the screen (uiautomator) while the login form is on screen: Android reports the text
 # of password fields too. The screens before and after the login are read by their texts only.
@@ -19,11 +20,37 @@ texts() { "$LAB_ROOT/tools/emu.sh" ui 2>/dev/null | python3 -c 'import sys,re; [
 has() { texts | grep -q -i -- "$1"; }
 tap() { "$LAB_ROOT/tools/emu.sh" tap "$1" >/dev/null; }
 wait_for() { for _ in $(seq 1 "${2:-20}"); do has "$1" && return 0; sleep 2; done; return 1; }
+# The app has a task (an activity), as the activity manager lists it: A=<uid>:<package>.
+app_task() { [ "$("$ADB" shell dumpsys activity activities </dev/null 2>/dev/null | grep -cE "A=[0-9]+:$PKG( |\$)" || true)" -gt 0 ]; }
+# Already logged in to $URL: the app's page is on that server, outside its login, and connected to
+# it (hass.connected). `lab up` comes here when this lab's login mark is missing (or fresh_app
+# failed), also for an app that is logged in.
+logged_in() {
+  local u=${URL%/} r
+  forward_devtools >/dev/null 2>&1 || return 1
+  # cdp.sh waits about 20 s for a page that is not there: ask DevTools' list first.
+  case "$(curl -sf "http://127.0.0.1:$CDP_PORT/json" 2>/dev/null)" in *'"type": "page"'*) ;; *) return 1 ;; esac
+  r=$(echo '(() => { const h = document.querySelector("home-assistant"); return h && h.hass && h.hass.connected ? location.href : ""; })()' |
+    "$LAB_ROOT/tools/cdp.sh" 2>/dev/null) || return 1
+  case "$r" in "\"$u/auth/"* | "\"$u/onboarding"*) return 1 ;; "\"$u/"*) return 0 ;; esac
+  return 1
+}
 
 "$ADB" shell pm grant "$PKG" android.permission.ACCESS_LOCAL_NETWORK </dev/null 2>/dev/null || true
 launch_app
-# From the welcome screen, or from the address screen if an earlier run got that far.
-wait_for "Connect to my Home\|What is your Home\|Enter address manually\|Welcome home\|name this device" 30 || { echo "the app's welcome screen did not appear" >&2; exit 1; }
+# From the welcome screen, or from the address screen if an earlier run got that far; or already
+# logged in.
+screen=""
+for _ in $(seq 1 30); do
+  logged_in && { echo "the app is already logged in at $URL"; exit 0; }
+  has "Connect to my Home\|What is your Home\|Enter address manually\|Welcome home\|name this device" && { screen=1; break; }
+  sleep 2
+  # The WebView's start crash (fresh_app in lib.sh) ends the app's screen; Android starts its
+  # process again at once for a background job (measured), so look for its task, not its pid.
+  app_task || { echo "the app's screen is gone (the WebView's start crash?): starting it again" >&2
+    "$ADB" shell am force-stop "$PKG" </dev/null; launch_app; }
+done
+[ -n "$screen" ] || { echo "the app's welcome screen did not appear" >&2; exit 1; }
 at_login=""; past_login=""
 has "name this device" && past_login=1           # an earlier run already logged in
 has "Welcome home" && at_login=1                # an earlier run reached the (empty) login page
