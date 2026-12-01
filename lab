@@ -26,6 +26,7 @@
 #                           and off hide the page, home does not)
 #   lab reset-state         back to the defaults after measurements: card build $LAB_DEFAULT_BUILD,
 #                           the test camera on $LAB_DEFAULT_STREAM, the plain test card, app restarted
+#   lab app install <apk>   installs a build of the app as $PKG (docs/app-builds.md)
 #   lab playwright-install  playwright-core (the Playwright image's version) into PW_NODE_MODULES
 #   lab build <checkout> <name>
 #                           builds the card from a checkout into $BUILDS_DIR/<name> (one per PR)
@@ -190,6 +191,11 @@ case "$cmd" in
       *) echo "lab key home|back|switcher|off|on|front" >&2; exit 2 ;;
     esac ;;
   reset-state) reset_state ;;
+  app)
+    case "${1:-}" in
+      install) shift; exec "$LAB/setup/install-apk.sh" "$@" ;;
+      *) echo "usage: lab app install <apk>  (PKG set to its package; docs/app-builds.md)" >&2; exit 2 ;;
+    esac ;;
   playwright-install) playwright_install ;;
   build) exec "$LAB/video/advanced-camera-card/build.sh" "$@" ;;
   card) exec "$LAB/video/advanced-camera-card/card.sh" "$@" ;;

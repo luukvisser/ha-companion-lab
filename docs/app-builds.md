@@ -47,21 +47,19 @@ branch, on the Docker route with the Android 17 emulator and WebView 145.
 
 ## Installing and running
 
-Start the lab as usual first (`./lab up`, with the release app), then switch to the debug build.
-From the lab's folder (for a second lab, set `LAB_INSTANCE` before sourcing `lib.sh`):
+Start the lab as usual first (`./lab up`, with the release app), then set `PKG` to the debug build's
+package (in the environment or the settings file; a second lab, `LAB_INSTANCE`, keeps your usual
+lab's app as it is) and install it:
 
 ```bash
-. ./lib.sh
-"$ADB" install -r "$W/android/app/build/outputs/apk/minimal/debug/app-minimal-debug.apk"
-PKG=io.homeassistant.companion.android.minimal.debug
-"$ADB" shell pm grant "$PKG" android.permission.ACCESS_LOCAL_NETWORK
-launch_app
+export PKG=io.homeassistant.companion.android.minimal.debug
+./lab app install "$W/android/app/build/outputs/apk/minimal/debug/app-minimal-debug.apk"
+./lab up      # logs the debug build in as the test user
 ```
 
 - **Package name.** A debug build is `io.homeassistant.companion.android.minimal.debug` (the release
-  is `io.homeassistant.companion.android.minimal`). The lab's scripts take `PKG` from the
-  environment or `lab.env`; set it only after the debug build is installed, or `./lab up` cannot
-  start the app.
+  is `io.homeassistant.companion.android.minimal`). `lab app install` reads the package from the
+  APK and refuses it, before installing or uninstalling anything, when it is not `PKG`.
 - **LeakCanary's launcher.** A debug build has a second launcher activity, LeakCanary's, and
   `monkey` on the launcher category opened LeakCanary instead of the app. The lab starts the app's
   own launcher activity instead (`APP_ACTIVITY`, `LaunchActivity` in both builds; `launch_app` and
@@ -72,12 +70,14 @@ launch_app
   an `am start` of `LaunchActivity` with the action and category (without the launcher's flags);
   `launch_app` now starts that activity itself.
 - **A new signing key per build.** Each build signed with its own debug key (the signing
-  certificates differed), so switching between builds of different trees meant
-  `"$ADB" uninstall "$PKG"`, install, and log in again.
+  certificates differed), so a build of another tree cannot be installed over the previous one:
+  `lab app install` uninstalls it first (its login goes) and the next `lab up` logs in again. An
+  install over the same build's key keeps the app's data and login.
 - **Version.** The version name comes from `git describe` (main at a tag: `2026.11.3-minimal`; one
   commit later: `2026.11.4-SNAPSHOT-minimal`), and the version code is 1.
 - **Debug is not release.** No R8, and LeakCanary runs. Compare debug builds with each other, not
   with the release app.
 
-Not tried: the full (Play) flavor, release builds of the app, Wear OS and Automotive at runtime,
-app versions other than 2026.11, and the host route.
+Not tried: `lab app install` with a debug build (it was run with the release APK), the full
+(Play) flavor, release builds of the app, Wear OS and Automotive at runtime, app versions other
+than 2026.11, and the host route.
