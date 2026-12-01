@@ -8,6 +8,10 @@ Since then (11-11-2026):
 
 - **`LAB_INSTANCE`:** a second lab with its own emulator, AVD, settings file and results folder,
   sharing the SDK and the lab's Home Assistant; `lab up` refuses while another lab's emulator runs.
+- **faster start:** `EMULATOR_SNAPSHOT=on` starts the emulator from a snapshot of the logged-in
+  app (`lab snapshot save|drop|status`), saved once the guest has settled and only with 8 GB free;
+  off by default. The app counts as started once its page is connected to Home Assistant
+  (`hass.connected`) instead of 5 s after the page appeared, and `lab up` shows the relaunches.
 - **docs:** [a build of the app from a checkout](docs/app-builds.md) (SDK packages, build-tools,
   LeakCanary's launcher, a signing key per build), a pitfall on the app's two websockets at a Home
   Assistant restart, and [MCP servers](docs/mcp.md): chrome-devtools-mcp tested on the app's

@@ -57,6 +57,7 @@ volume rm ha-companion-lab-<name>_avd ha-companion-lab-<name>_data`, and its fol
 |---|---|---|
 | `EMULATOR_HW_DECODER` | `off` | `off`: the guest's software video decoders, which WebRTC video needs; `on`: the emulator's own |
 | `EMULATOR_AUDIO` | `silent` | `silent` (a sound card without host sound: pages play the test stream's audio, nothing is heard), `none` (no sound card, `-no-audio`) |
+| `EMULATOR_SNAPSHOT` | `off` | `on`: start from the lab's snapshot instead of a cold boot, when it was saved under the same emulator, system image, AVD and GPU, feature, decoder and audio settings; `lab up` saves one once the guest has settled (20 s under 10 % busy, waiting up to 300 s), and refuses a save under 8 GB free (a snapshot takes about 3.6 GB). A snapshot is a reset point: what changes after it (an app build, a setting inside Android) is gone at the next start, so installing the app or logging it in drops it. `lab snapshot save\|drop\|status` by hand. A `lab up` took 51-66 s instead of 148-247 s from a cold boot (2-core AVD, 3 runs each, 01-12-2026) |
 | `EMULATOR_GPU` | `swiftshader_indirect` | the `-gpu` mode; `lab up --gpu` sets `host` with `docker/compose.gpu.yml` (docs/gpu.md) |
 | `EMULATOR_VGL` | `0` | `1` (set by `docker/compose.gpu.yml`): run the emulator under VirtualGL with `vglfix.so` |
 | `EMULATOR_FEATURES` | none | extra `-feature` flags, space-separated (e.g. `-Vulkan`) |

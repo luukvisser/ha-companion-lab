@@ -71,8 +71,15 @@ else
   [ "${EMULATOR_VGL:-0}" = 1 ] && vgl="env VGL_PRELOAD=/opt/vglfix.so /opt/VirtualGL/bin/vglrun -d egl"
   # Keep the previous run's log: a crash is often only understood after the restart.
   [ -f "$OUT_DIR/emulator.log" ] && mv -f "$OUT_DIR/emulator.log" "$OUT_DIR/emulator.log.1"
+  # EMULATOR_SNAPSHOT=on: load the lab's snapshot (setup/snapshot.sh) when it was saved under these
+  # settings; it is never overwritten (-no-snapshot-save). Otherwise, or without one: a cold boot.
+  snap=""
+  if [ "${EMULATOR_SNAPSHOT:-off}" = on ] && snapshot_usable; then
+    snap="-snapshot $SNAPSHOT_NAME"
+    echo "loading the snapshot $SNAPSHOT_NAME"
+  fi
   (cd "$SDK_DIR" && nohup $vgl ./emulator/emulator -avd "$AVD_NAME" -gpu "${EMULATOR_GPU:-swiftshader_indirect}" $features \
-    -port "$EMULATOR_PORT" -no-snapshot-save $audio -no-boot-anim $window $hwdec \
+    -port "$EMULATOR_PORT" $snap -no-snapshot-save $audio -no-boot-anim $window $hwdec \
     > "$OUT_DIR/emulator.log" 2>&1 &)
   booted=""
   for _ in $(seq 1 "${BOOT_TIMEOUT_STEPS:-90}"); do
@@ -88,8 +95,10 @@ else
     exit 1
   fi
   echo "booted: $ANDROID_SERIAL"
-  # The launcher is busy ("isn't responding") for a while after a software-GPU boot.
-  sleep 30
+  # The launcher is busy ("isn't responding") for a while after a software-GPU cold boot. A
+  # snapshot load skips the wait: its launcher was already up when it was saved (8 loads without
+  # the wait, no ANR beyond those already in the snapshot's log, 01-12-2026).
+  [ -n "$snap" ] || sleep 30
 fi
 
 # WebView flags (read at each app start; this image is userdebug, which allows them). With the

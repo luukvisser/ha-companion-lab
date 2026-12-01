@@ -307,6 +307,35 @@ PY
   export LAB_META_FILE="/out/$name.meta.json"
 }
 
+# The quickboot snapshot (setup/snapshot.sh, EMULATOR_SNAPSHOT=on). Its fingerprint: everything a
+# snapshot depends on; one saved under another fingerprint is not loaded.
+SNAPSHOT_NAME=lab-golden
+snapshot_dir() { echo "$HOME/.android/avd/$AVD_NAME.avd/snapshots/$SNAPSHOT_NAME"; }
+snapshot_fingerprint() {
+  local sysdir
+  sysdir=$( (cd "$SDK_DIR" && ls -d system-images/android-"$API_LEVEL"*/google_apis/"$SDK_ABI" 2>/dev/null | head -1) || true)
+  {
+    grep -h '^Pkg.Revision' "$SDK_DIR/emulator/source.properties" "$SDK_DIR/$sysdir/source.properties" 2>/dev/null || true
+    sha256_of "$HOME/.android/avd/$AVD_NAME.avd/config.ini" 2>/dev/null || true
+    echo "gpu=${EMULATOR_GPU:-swiftshader_indirect} features=${EMULATOR_FEATURES:-} hwdec=${EMULATOR_HW_DECODER:-off}"
+    echo "audio=${EMULATOR_AUDIO:-silent} vgl=${EMULATOR_VGL:-0}"
+  } | { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi; } | cut -c1-16
+}
+snapshot_usable() {
+  local dir
+  dir=$(snapshot_dir)
+  [ -d "$dir" ] && [ "$(cat "$dir.fingerprint" 2>/dev/null)" = "$(snapshot_fingerprint)" ]
+}
+# Drops the snapshot where the emulator runs (its container on the Docker route): before the app's
+# install and login, which a later snapshot load would undo.
+snapshot_drop() {
+  if [ ! -f /.dockerenv ] && [ "$(docker inspect -f '{{.State.Running}}' "$EMU_CONTAINER" 2>/dev/null)" = true ]; then
+    docker exec "$EMU_CONTAINER" /lab/setup/snapshot.sh drop >/dev/null 2>&1 || true
+  else
+    rm -rf "$(snapshot_dir)" "$(snapshot_dir).fingerprint"
+  fi
+}
+
 # Run a Python script from the lab in the ha-companion-lab-py image, on the host network.
 lab_py() {
   docker run --rm -i --cpu-shares 256 --network host -u "$(id -u):$(id -g)" \
