@@ -26,6 +26,7 @@
 | Core script | What it does |
 |---|---|
 | `lab doctor\|up\|status\|down\|shot\|reset-state\|build\|card\|prof\|avent` | the front door: wraps the scripts below and the layers' (`up --gpu`: GPU rendering on Linux, [gpu.md](gpu.md)) |
+| `lab ha-restart [-r n] [-l label] [fg\|bg\|idle\|noapp ...]` | stops and starts the lab's Home Assistant per app state and measures the app's websockets: the stop stage, the answer to the close frame, the reconnect, a page reload ([ha-restart.md](ha-restart.md)) |
 | `lab key home\|back\|switcher\|off\|on\|front` | a way out of the app or back; in fullscreen only `switcher` and `off` hide the page (docs/pitfalls.md) |
 | `video/desktop/desktop.sh [call s]` | the desktop-browser route: headless Chromium logs in to the isolated stack as the test user, plays the test card, optionally calls with a fake microphone |
 | `setup/install-sdk.sh` | emulator, platform-tools, system image for `$API_LEVEL`, SHA-1 verified |
