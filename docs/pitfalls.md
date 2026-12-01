@@ -65,4 +65,5 @@ Pitfalls specific to video and to the card are in their layers' READMEs.
   unplug`, `dumpsys deviceidle force-idle`, 60 s; debug builds) it had closed 6-7 s before the stop.
   Name the app's state with every stop timing, and take the stop stage from Home Assistant's log
   (`homeassistant_stop` to `homeassistant_final_write`; `logger:` with `homeassistant.core: debug`),
-  not from `docker stop`'s wall time, which added about 4.7 s here.
+  not from `docker stop`'s wall time, which added about 4.7 s here. `./lab ha-restart` does all of
+  this per state ([ha-restart.md](ha-restart.md)).

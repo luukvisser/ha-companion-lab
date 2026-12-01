@@ -79,6 +79,18 @@ volume rm ha-companion-lab-<name>_avd ha-companion-lab-<name>_data`, and its fol
 | `LAB_GO2RTC_IMAGE`, `LAB_MEDIAMTX_IMAGE` | pinned by digest | all layers | the go2rtc and MediaMTX images |
 | `TALK_STATUS_DIR`, `LAB_AUDIO_DATA` | under `~/ha-companion-lab-data` | video/audio | talk-back recordings and tones |
 
+## Home Assistant restart (`lab ha-restart`)
+
+Run settings of [`lab ha-restart`](ha-restart.md), in seconds.
+
+| Setting | Default | What |
+|---|---|---|
+| `RESTART_SETTLE` | `30` | after the app's fresh start, before the state |
+| `RESTART_AWAY` | `60` | in the state (`bg`, `idle`) before Home Assistant stops |
+| `RESTART_DOWN` | `5` | from the container's exit to its start |
+| `RESTART_WATCH` | `60` | after `RUNNING`, with the app still in its state |
+| `RESTART_RETURN` | `30` | after the app's return to the front (not in `fg`) |
+
 ## Card layer
 
 | Setting | Default | Read by | What |

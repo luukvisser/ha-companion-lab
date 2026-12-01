@@ -27,6 +27,11 @@ Since then (11-11-2026):
   Assistant restart, and [MCP servers](docs/mcp.md): chrome-devtools-mcp tested on the app's
   WebView (works; hides `visibilitychange` while attached), with a configuration that keeps its
   telemetry off.
+- **`lab ha-restart`:** stops and starts the lab's Home Assistant with the app in front, in the
+  background, in deep doze or stopped, and measures the app's websockets: Home Assistant's stop
+  stage, how soon each websocket answers the close frame and who closes the connection (a passive
+  packet logger, no message content), when they come back, and whether the page reloads
+  ([docs/ha-restart.md](docs/ha-restart.md)).
 - **`tools/mcp-ha.sh`:** ha-mcp as an MCP server on the lab's own Home Assistant only (in
   `lab-proxy`'s locked-down network, with the stack's token), read-only unless `--write`.
 - **audio by default:** the test camera streams `pattern_pcma` (with G.711 audio) and the emulator

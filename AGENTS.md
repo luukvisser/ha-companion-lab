@@ -103,6 +103,9 @@ The app logs in with a test user, never with a real account.
   test user's token).
 - The lab's Home Assistant through MCP: `tools/mcp-ha.sh` (ha-mcp, [docs/mcp.md](docs/mcp.md)), only
   the lab's own instance, read-only unless `--write`. Never point ha-mcp at another Home Assistant.
+- The app's websockets when Home Assistant stops and starts (the stop's wait, the answer to the
+  close frame, the reconnect, a page reload): `./lab ha-restart` ([docs/ha-restart.md](docs/ha-restart.md)),
+  only on the lab's own Home Assistant; name the app's state with every timing.
 - Leaving fullscreen: back key, or two edge swipes.
 
 ## Afterwards

@@ -35,6 +35,11 @@
 #                           builds the card from a checkout into $BUILDS_DIR/<name> (one per PR)
 #   lab card ...            card measurements (video/advanced-camera-card/card.sh)
 #   lab prof ...            profilers (tools/prof.sh)
+#   lab ha-restart [-r rounds] [-l label] [fg|bg|idle|noapp ...]
+#                           stops and starts the lab's Home Assistant with the app in each state
+#                           and measures its websockets: the stop stage, how soon the app answers
+#                           the close frame, when it reconnects, whether the page reloads
+#                           (tools/ha-restart.sh, docs/ha-restart.md)
 #   lab stack ...           the lab's Home Assistant directly (stack/stack.sh: up, down, reset,
 #                           card, status, logs, talk, ...)
 #
@@ -214,6 +219,7 @@ case "$cmd" in
   build) exec "$LAB/video/advanced-camera-card/build.sh" "$@" ;;
   card) exec "$LAB/video/advanced-camera-card/card.sh" "$@" ;;
   prof) exec "$LAB/tools/prof.sh" "$@" ;;
+  ha-restart) exec "$LAB/tools/ha-restart.sh" "$@" ;;
   stack | avent) exec "$LAB/stack/stack.sh" "$@" ;;
   help | -h | --help) sed -n '2,/^# Settings/p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "unknown command: $cmd (lab help)" >&2; exit 2 ;;

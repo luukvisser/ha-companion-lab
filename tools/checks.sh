@@ -75,7 +75,7 @@ run "shellcheck" d "$SHELLCHECK_IMAGE" --severity=warning -x "${SH[@]}"
 run "bash -n (bash 5)" d --entrypoint bash "$BASH5_IMAGE" -c 'for f in "$@"; do bash -n "$f" || exit 1; done' _ "${SH[@]}"
 run "bash -n (bash 3.2, macOS)" d --entrypoint bash "$BASH32_IMAGE" -c 'for f in "$@"; do bash -n "$f" || exit 1; done' _ "${SH[@]}"
 run "python compile" d "$PY_IMAGE" python -c 'import sys,ast; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]' "${PY[@]}"
-run "python self-tests" d "$PY_IMAGE" sh -c 'python -I video/advanced-camera-card/tools/bg_summary.py --self-test >/dev/null && python -I video/advanced-camera-card/tools/rate_frames.py --self-test && python -I video/tools/go2rtc-consumers.py --self-test && python -I stack/sim_talk.py --self-test'
+run "python self-tests" d "$PY_IMAGE" sh -c 'python -I video/advanced-camera-card/tools/bg_summary.py --self-test >/dev/null && python -I video/advanced-camera-card/tools/rate_frames.py --self-test && python -I video/tools/go2rtc-consumers.py --self-test && python -I stack/sim_talk.py --self-test && python -I tools/cdp/ha_restart.py --self-test'
 run "node --check" d "$NODE_IMAGE" sh -c 'for f in "$@"; do node --check "$f" || exit 1; done' _ "${JS[@]}"
 run "yamllint" d "$PY_IMAGE" sh -c "pip install -q --no-cache-dir --require-hashes --no-deps --target /tmp/yl -r tools/requirements-yamllint.txt >/dev/null 2>&1 && PYTHONPATH=/tmp/yl python -m yamllint -d '{extends: relaxed, rules: {line-length: {max: 130}}}' \"\$@\"" _ "${YML[@]}"
 run "house data" d "$PY_IMAGE" python -I tools/check-house-data.py /r
