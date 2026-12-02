@@ -6,6 +6,9 @@ Dates are DD-MM-YYYY.
 
 Since then (11-11-2026):
 
+- **snapshot kept for a logged-in app:** `setup/app-login.sh` drops the snapshot only when it
+  starts the onboarding, no longer when it finds the app already logged in, so a `lab up` whose app
+  then does not come up keeps a good snapshot.
 - **`lab app install <apk>`:** installs a build of the app (a debug build) as `PKG`, refuses an APK
   of another package, uninstalls first when the signing key differs, and lets the next `lab up`
   log in when the login went.
