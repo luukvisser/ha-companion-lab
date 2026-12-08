@@ -30,9 +30,10 @@ Rules the scripts enforce or follow:
   `uiautomator dump` (`tools/emu.sh ui`) while a password field is filled: it returns the field's
   text.
 - **Downloads are verified or pinned:** Android SDK packages by SHA-1 from Google's repository XML,
-  the Companion app by the SHA-256 GitHub lists. Container images (base images, the tools'
-  images, go2rtc, MediaMTX, Playwright, Home Assistant) are pinned by digest; Python packages by
-  version and wheel hash (`--require-hashes`); the Avent image's two Alpine packages (`iproute2`, `nftables`)
+  the Companion app by the SHA-256 GitHub lists, the Android System WebView APK for `lab webview
+  install` (downloaded by the user) by a pinned SHA-256 and Google's WebView signing certificate.
+  Container images (base images, the tools' images, go2rtc, MediaMTX, Playwright, Home Assistant)
+  are pinned by digest; Python packages by version and wheel hash (`--require-hashes`); the Avent image's two Alpine packages (`iproute2`, `nftables`)
   and the CI example's `playwright-core` by exact version. Not pinned: the Ubuntu packages the
   Docker route's emulator image installs with `apt-get` (from the pinned Ubuntu release's own
   repositories, at build time).

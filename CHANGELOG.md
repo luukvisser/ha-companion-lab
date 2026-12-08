@@ -6,6 +6,16 @@ Dates are DD-MM-YYYY.
 
 Since then (11-11-2026):
 
+- **`lab webview install <apk>`:** installs an Android System WebView you downloaded yourself
+  (APKMirror, `x86 + x86_64`, x86_64 hosts only; not in the repository) over the image's WebView
+  145, only when its SHA-256 is pinned (158.0.8127.92 so far) and it carries Google's WebView
+  signing certificate (`setup/apk_signer.py`, Python's standard library; an APK with a v3.1
+  signature block is refused); the checks and the install read one private copy of the file. It
+  drops the snapshot and prints the version the emulator reports ([docs/webview.md](docs/webview.md)).
+  Measured on 08-12-2026 (HA 2026.12.1, app 2026.11.1): the WebView crash at start (SIGSEGV, fault
+  address 0x18, [pitfalls](docs/pitfalls.md)) also happens on 158; crashes in 4 cold starts with
+  software rendering 145 0, 158 1; with `--gpu` 145 4, 158 1. A new AVD or avd volume has WebView
+  145 again.
 - **Home Assistant 2026.12.1:** the lab's Home Assistant is now 2026.12.1 (was 2026.11.0), pinned
   by digest. Results measured on 2026.11.0 stay as they are in the docs. Checked on 08-12-2026 from
   a fresh data folder (onboarding, test user, Avent add-on, the app's login and a cold start) with
