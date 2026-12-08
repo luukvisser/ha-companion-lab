@@ -5,24 +5,30 @@
 # (in the environment or the settings file) before running this; an APK of another package is
 # refused before anything is installed or uninstalled. A build signed with another key than the
 # installed one (every debug build of another tree) cannot be installed over it: the installed app
-# is uninstalled first, and its login goes with it.
+# is uninstalled first, and its login goes with it. The package check and the install read one
+# private copy of the file, so a file that is replaced meanwhile cannot slip past the check.
 set -euo pipefail
 . "$(dirname "$0")/../lib.sh"
 APK=${1:?"usage: install-apk.sh <apk>  (with PKG set to the package of the APK)"}
 [ -f "$APK" ] || { echo "no file $APK" >&2; exit 1; }
 [ -n "${ANDROID_SERIAL:-}" ] || { echo "no lab emulator runs (./lab up first)" >&2; exit 1; }
-pkg=$(python3 -I "$LAB_ROOT/setup/apk_package.py" "$APK" 2>/dev/null) || { echo "cannot read the package of $APK" >&2; exit 1; }
+# The copy, in a folder only this user can read, on disk (/tmp may be RAM).
+mkdir -p "$LAB_STATE_DIR"
+tmp=$(mktemp -d "$LAB_STATE_DIR/app.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+cp -- "$APK" "$tmp/app.apk"
+pkg=$(python3 -I "$LAB_ROOT/setup/apk_package.py" "$tmp/app.apk" 2>/dev/null) || { echo "cannot read the package of $APK" >&2; exit 1; }
 [ "$pkg" = "$PKG" ] || { echo "$APK is $pkg, but PKG is $PKG: set PKG to $pkg first; nothing installed" >&2; exit 1; }
 
 # A login survives an install over the same app (same key, data kept); not an uninstall, and a new app has none.
 login_gone=""
 case "$("$ADB" shell pm path "$PKG" </dev/null 2>/dev/null || true)" in package:*) ;; *) login_gone=1 ;; esac
-out=$("$ADB" install -r "$APK" </dev/null 2>&1) || true
+out=$("$ADB" install -r "$tmp/app.apk" </dev/null 2>&1) || true
 if [[ "$out" == *INSTALL_FAILED_UPDATE_INCOMPATIBLE* ]]; then
   echo "signed with another key than the installed $PKG: uninstalling it first (its login goes)"
   "$ADB" uninstall "$PKG" </dev/null >/dev/null
   login_gone=1
-  out=$("$ADB" install "$APK" </dev/null 2>&1) || true
+  out=$("$ADB" install "$tmp/app.apk" </dev/null 2>&1) || true
 fi
 if [ -n "$login_gone" ]; then
   # This lab's login records no longer hold, also when the install below failed (the app is gone
