@@ -26,7 +26,8 @@ Since then (11-11-2026):
   then does not come up keeps a good snapshot.
 - **`lab app install <apk>`:** installs a build of the app (a debug build) as `PKG`, refuses an APK
   of another package, uninstalls first when the signing key differs, and lets the next `lab up`
-  log in when the login went.
+  log in when the login went; the check and the install read one private copy of the APK in the
+  lab's state folder (removed afterwards).
 - **app start:** the lab starts the app's own launcher activity (`APP_ACTIVITY`) with `am start`
   and the flags a launcher sends, instead of `monkey`, which opened LeakCanary in a debug build.
   `launch_app` prints `am`'s error lines (a wrong `APP_ACTIVITY`, no app) and fails. Times that
