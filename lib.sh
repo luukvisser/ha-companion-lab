@@ -163,7 +163,8 @@ lab_pulse_ok() {
 
 # Portable helpers (GNU coreutils on Linux, BSD tools on macOS).
 sha1_of() { if command -v sha1sum >/dev/null; then sha1sum "$1"; else shasum -a 1 "$1"; fi | cut -d' ' -f1; }
-sha256_of() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+# sha256_of reads the file through a redirect: both tools read stdin for a path `-`, also after `--`.
+sha256_of() { if command -v sha256sum >/dev/null; then sha256sum <"$1"; else shasum -a 256 <"$1"; fi | cut -d' ' -f1; }
 size_of() { wc -c <"$1" | tr -d ' '; }
 # Milliseconds since the epoch (macOS's date has no %N).
 now_ms() { python3 -c 'import time; print(int(time.time() * 1000))'; }

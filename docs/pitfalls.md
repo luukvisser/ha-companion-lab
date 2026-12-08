@@ -4,6 +4,11 @@
   never fired, logcat showed `MESA: Failed to open rendernode`. `-gpu swiftshader_indirect` works
   but is software rendering: slow, and the launcher reports "isn't responding" for about 30 s after
   boot.
+- **The WebView can crash at the app's start** (08-12-2026, Android 17, `x86_64-37.0_r08`): SIGSEGV
+  in `libwebviewchromium.so`, fault address 0x18, in the app's main thread. Crashes in 4 cold starts:
+  WebView 145 (the image's) 0 with software rendering, 4 with `lab up --gpu`; WebView 158 1 and 1.
+  Check logcat for it before reading a failed start as something else
+  ([WebView](webview.md#measured)).
 - **Android 17's local-network permission.** The first "allow … nearby devices" dialog is
   `ACCESS_LOCAL_NETWORK`. Denied, the app times out on any LAN or `10.0.2.2` address without
   opening a connection at all (`ss -tnp | grep qemu` shows none). `get-companion-apk.sh` grants it.

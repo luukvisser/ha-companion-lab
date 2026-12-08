@@ -30,6 +30,9 @@
 #   lab reset-state         back to the defaults after measurements: card build $LAB_DEFAULT_BUILD,
 #                           the test camera on $LAB_DEFAULT_STREAM, the plain test card, app restarted
 #   lab app install <apk>   installs a build of the app as $PKG (docs/app-builds.md)
+#   lab webview install <apk>
+#                           installs an Android System WebView you downloaded, when its SHA-256 is
+#                           pinned and Google signed it (setup/install-webview.sh, docs/webview.md)
 #   lab playwright-install  playwright-core (the Playwright image's version) into PW_NODE_MODULES
 #   lab build <checkout> <name>
 #                           builds the card from a checkout into $BUILDS_DIR/<name> (one per PR)
@@ -214,6 +217,11 @@ case "$cmd" in
     case "${1:-}" in
       install) shift; exec "$LAB/setup/install-apk.sh" "$@" ;;
       *) echo "usage: lab app install <apk>  (PKG set to its package; docs/app-builds.md)" >&2; exit 2 ;;
+    esac ;;
+  webview)
+    case "${1:-}" in
+      install) shift; exec "$LAB/setup/install-webview.sh" "$@" ;;
+      *) echo "usage: lab webview install <apk>  (docs/webview.md)" >&2; exit 2 ;;
     esac ;;
   playwright-install) playwright_install ;;
   build) exec "$LAB/video/advanced-camera-card/build.sh" "$@" ;;
