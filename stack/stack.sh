@@ -32,7 +32,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../lib.sh"
 export LAB_HA_DATA LAB_HA_PORT LAB_WEBRTC_PORT AVENT_LAB_SIM_SOURCE AVENT_LAB_CAMERA_NAME
 export AVENT_LAB_LAN_DISCOVERY AVENT_LAB_LAN_34_VERSION AVENT_LAB_LAN_33_VERSION AVENT_LAB_LAN_33_QUERY
-IMAGE=ha-companion-lab-ha:2026.11.0
+IMAGE=ha-companion-lab-ha:2026.12.1
 HA_LOCAL="http://127.0.0.1:$LAB_HA_PORT"
 # The Avent add-on: LAB_AVENT=on|off, or auto (on when the aventproxy checkout is there).
 avent_on() {
@@ -214,8 +214,8 @@ up() {
       '{"type":"picture-entity","entity":"camera.test_pattern","camera_view":"live","show_state":false}'
   fi
 
-  # The camera's two-way audio is a Labs preview in Home Assistant 2026.11: without it the card's
-  # `ha` provider offers no call. Switched on here so a fresh stack needs no step by hand.
+  # The camera's two-way audio is a Labs preview in Home Assistant (2026.11.0 and 2026.12.1): without
+  # it the card's `ha` provider offers no call. Switched on here so a fresh stack needs no step by hand.
   stack_env "$LAB_ROOT/video/ha-setup.sh" labs camera two_way_audio on | grep '^camera\.' || true
   status
 }

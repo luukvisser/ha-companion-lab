@@ -18,7 +18,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/../lib.sh"
 export LAB_HA_DATA
-IMAGE=ha-companion-lab-ha:2026.11.0
+IMAGE=ha-companion-lab-ha:2026.12.1
 NET=ha-companion-lab-stack_lab
 
 # A target is a service of compose.yml (homeassistant, fake-tuya, go2rtc, teststream, proxy,
