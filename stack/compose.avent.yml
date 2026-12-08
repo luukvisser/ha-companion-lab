@@ -33,7 +33,7 @@ services:
 
   fake-tuya:
     <<: *hardened
-    image: ha-companion-lab-ha:2026.11.0
+    image: ha-companion-lab-ha:2026.12.1
     container_name: lab-fake-tuya
     entrypoint: ["python3", "-I", "/app/fake_tuya.py"]
     read_only: true

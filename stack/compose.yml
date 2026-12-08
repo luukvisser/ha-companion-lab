@@ -23,12 +23,12 @@ x-hardened: &hardened
 services:
   homeassistant:
     <<: *hardened
-    image: ha-companion-lab-ha:2026.11.0
+    image: ha-companion-lab-ha:2026.12.1
     build:
       context: .
       args:
-        # The Home Assistant release this lab is tested with (2026.11.0), pinned by digest.
-        HA_IMAGE: ghcr.io/home-assistant/home-assistant:2026.11.0@sha256:c6c1ca9931036bf3a2c4cc088d8db25dfea3b33935a5ecc83c40349462e2f69e
+        # The Home Assistant release this lab is tested with (2026.12.1), pinned by digest.
+        HA_IMAGE: ghcr.io/home-assistant/home-assistant:2026.12.1@sha256:fabc5f84d03dec802ed41cf744f6b66440d5b02a93ab5760d30e6b18d0abd630
     container_name: lab-ha
     # A test HA, not a production one: kept small next to other work on the machine.
     cpus: 1.0
@@ -86,7 +86,7 @@ services:
 
   proxy:
     <<: *hardened
-    image: ha-companion-lab-ha:2026.11.0
+    image: ha-companion-lab-ha:2026.12.1
     container_name: lab-proxy
     # Docker's resolver forwards outside names to this address in the container, where nothing
     # listens: only the stack's own names resolve.

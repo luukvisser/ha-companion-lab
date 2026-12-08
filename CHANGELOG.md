@@ -6,6 +6,11 @@ Dates are DD-MM-YYYY.
 
 Since then (11-11-2026):
 
+- **Home Assistant 2026.12.1:** the lab's Home Assistant is now 2026.12.1 (was 2026.11.0), pinned
+  by digest. Results measured on 2026.11.0 stay as they are in the docs. Checked on 08-12-2026 from
+  a fresh data folder (onboarding, test user, Avent add-on, the app's login and a cold start) with
+  the release app 2026.11.1, Android 17 (system image `x86_64-37.0_r08`, the newest Google lists)
+  and WebView 145.0.7632.218, software rendering.
 - **snapshot kept for a logged-in app:** `setup/app-login.sh` drops the snapshot only when it
   starts the onboarding, no longer when it finds the app already logged in, so a `lab up` whose app
   then does not come up keeps a good snapshot.

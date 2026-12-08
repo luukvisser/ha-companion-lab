@@ -27,7 +27,7 @@ services:
 
   lan-34:
     <<: *hardened
-    image: ha-companion-lab-ha:2026.11.0
+    image: ha-companion-lab-ha:2026.12.1
     container_name: lab-lan-34
     entrypoint: ["python3", "-I", "/app/lan_monitor.py"]
     read_only: true
@@ -46,7 +46,7 @@ services:
 
   lan-33:
     <<: *hardened
-    image: ha-companion-lab-ha:2026.11.0
+    image: ha-companion-lab-ha:2026.12.1
     container_name: lab-lan-33
     entrypoint: ["python3", "-I", "/app/lan_monitor.py"]
     read_only: true
