@@ -6,12 +6,16 @@ Dates are DD-MM-YYYY.
 
 Since then (11-11-2026):
 
+- **`lab up` warns on a busy host:** when the 5-minute load average per CPU is above 1.0 it says
+  so (the emulator may stall and the login time out) and goes on. Measured on a 4-CPU host: 0.3
+  to 1.2 per CPU with only check runs (09-12-2026), 3.5 to 5.3 in the `lab up` runs that failed
+  (08-12-2026).
 - **`setup/app-login.sh` reads the address back:** after typing the Home Assistant address it reads
   the field again; on a difference it empties the field and types again, up to three times, then
   stops with "could not type the address into the app" instead of a login that never comes.
 - **`setup/app-login.sh` answers "isn't responding":** an ANR dialog on the screen (System UI's,
   the launcher's) is answered with Wait, and the login goes on. On 08-12-2026, with a load average
-  of 13 to 23 on 4 CPUs, System UI's dialog covered the app's welcome screen until `lab up` gave up.
+  of 12 to 24 on 4 CPUs, System UI's dialog covered the app's welcome screen until `lab up` gave up.
 - **Avent entry follows `LAB_AVENT_LAN`:** `stack/stack.sh up` removes and adds the Avent entry
   again when its cameras are not the fake Tuya API's devices of this run. An entry made with the
   fake LAN monitors on kept the second monitor's camera after a `stack.sh down` and an `up` with

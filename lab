@@ -98,6 +98,21 @@ doctor() {
   [ "$problems" -eq 0 ] && echo "no problems found" || { echo "$problems problem(s)"; return 1; }
 }
 
+# A warning, not a stop, when the host is busy: the 5-minute load average per CPU above
+# LOAD_PER_CPU_WARN. Measured on a 4-CPU host: without a lab, with only niced check runs, 0.3 to
+# 1.2 per CPU over 90 min (median 0.5; 09-12-2026); the `lab up` runs that failed (System UI not
+# responding over the welcome screen, 08-12-2026) 3.5 to 5.3. The emulator itself adds about 2 per
+# CPU with video playing (docs/pitfalls.md), so above 1 (more runnable work than CPUs) it competes.
+LOAD_PER_CPU_WARN=1.0
+load_warning() {
+  [ -r /proc/loadavg ] || return 0  # Linux only (the Docker route)
+  local n load
+  n=$(getconf _NPROCESSORS_ONLN) load=$(cut -d' ' -f2 /proc/loadavg)
+  awk -v l="$load" -v n="$n" -v t="$LOAD_PER_CPU_WARN" 'BEGIN {exit !(l / n > t)}' || return 0
+  echo "WARN  the host is busy: load average $load (5 min) on $n CPUs; the emulator may stall" \
+    "(System UI not responding) and the app's login time out: stop other work first, or expect a slow run" >&2
+}
+
 up() {
   local own="" gpu="" bridge="" arg
   for arg in "$@"; do
@@ -113,6 +128,7 @@ up() {
     --format '{{.Names}} {{.Label "com.docker.compose.project"}}' | awk -v p="$EMU_PROJECT" '$2 ~ /^ha-companion-lab/ && $2 != p {print $1}') ||
     { echo "Docker is not reachable" >&2; exit 1; }
   [ -z "$other" ] || { echo "another lab's emulator runs ($other): stop it first (LAB_INSTANCE=... ./lab down)" >&2; exit 1; }
+  load_warning
   if [ -z "$own" ]; then "$LAB/stack/stack.sh" up $bridge; fi
   if [ -n "$gpu" ]; then
     [ -e /dev/dri/renderD128 ] || { echo "no render node /dev/dri/renderD128" >&2; exit 1; }
