@@ -164,13 +164,13 @@ up() {
   # www/ before HA starts: HA serves /local/ (a card build, `card`) only if it exists at start-up.
   mkdir -p "$LAB_HA_DATA/ha/www" "$LAB_HA_DATA/certs"
   chmod 700 "$LAB_HA_DATA"
-  local avent="" certs=""
+  local avent="" certs="" lan=""
   avent_on && avent=1
   [ -n "$avent" ] && copy_integration
   if [ "${LAB_AVENT_LAN:-off}" = on ] && [ -z "$avent" ]; then
     echo "LAB_AVENT_LAN=on needs the Avent add-on (an aventproxy checkout, or LAB_AVENT=on)" >&2; exit 1
   fi
-  lan_on && lan_keys
+  lan_on && { lan_keys; lan=1; }
   # Built by the Docker daemon: `nice` on this command would not lower the build itself.
   docker compose -f "$HERE/compose.yml" build -q homeassistant
   if [ -n "$avent" ]; then
@@ -197,7 +197,7 @@ up() {
   assert_stack_target
   docker run --rm --network host -u "$(id -u):$(id -g)" -v "$LAB_HA_DATA:/data" \
     -v "$HERE/onboard.py:/app/onboard.py:ro" --entrypoint python3 "$IMAGE" -I /app/onboard.py \
-    "$HA_LOCAL" 172.31.240.2 38554 ${avent:+avent}
+    "$HA_LOCAL" 172.31.240.2 38554 ${avent:+avent} ${lan:+lan}
   docker image inspect ha-companion-lab-py >/dev/null 2>&1 ||
     docker build -q -t ha-companion-lab-py "$LAB_ROOT/tools/cdp" >/dev/null
   stack_env "$LAB_ROOT/setup/ha-test-user.sh" create

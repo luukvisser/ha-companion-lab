@@ -59,7 +59,10 @@ the Tuya LAN protocol (`lan_monitor.py`, `compose.avent-lan.yml`), so the integr
   switch on, the fake API hands both a local key, so the integration starts its LAN client; with it
   off, no device has one, as before. The keys are made up at the first `up`
   (`$LAB_HA_DATA/lan/monitors.json`, mode 600, never printed). The integration adds new devices
-  only in its config flow: the second monitor appears in a fresh data folder.
+  only in its config flow, so `up` removes and adds the Avent entry again when its cameras are not
+  the fake API's devices of this run (the switch changed since): the second monitor appears at the
+  next `up` with the switch on and goes at the next one with it off (an entry with a camera the API
+  no longer lists would stay in setup_retry).
 - Discovery: UDP 6667 broadcasts every 5 s on the lab network (3.5 in its own framing, and an
   answer to tinytuya's discovery request on 7000); `AVENT_LAB_LAN_DISCOVERY=off` for a Home
   Assistant that gets none, as in a bridge network. Nothing binds a port on this machine.

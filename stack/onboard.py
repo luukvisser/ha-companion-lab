@@ -9,11 +9,14 @@ skipped when already done:
 2. A long-lived access token for the lab's scripts (/data/token, mode 600).
 3. The Philips Avent integration through its own config flow, against the fake Tuya API (any
    e-mail, password and MFA code work there), then its options: the camera stream from the
-   simulated bridge, talkback on, LAN streaming off (no camera on any LAN).
+   simulated bridge, talkback on, LAN streaming off (no camera on any LAN). An entry whose
+   cameras are not the fake API's devices of this run (made while LAB_AVENT_LAN had the other
+   value) is removed and made again: with a camera the API no longer lists, the integration stays
+   in setup_retry (DEVICE_NOT_EXIST).
 
 Prints nothing secret: no password, no token, no session.
 
-  onboard.py <HA URL> <bridge host> <bridge port>
+  onboard.py <HA URL> <bridge host> <bridge port> [avent [lan]]
 """
 import asyncio
 import json
@@ -25,6 +28,7 @@ import aiohttp
 
 HA, BRIDGE_HOST, BRIDGE_PORT = sys.argv[1].rstrip("/"), sys.argv[2], int(sys.argv[3])
 AVENT = sys.argv[4:5] == ["avent"]
+LAN = sys.argv[5:6] == ["lan"]  # the fake LAN monitors are on (LAB_AVENT_LAN=on)
 CLIENT_ID = HA + "/"
 DATA = "/data"
 
@@ -112,6 +116,38 @@ async def flow_step(s, headers, url, body) -> dict:
         return result
 
 
+def expected_devices() -> set[str]:
+    """The devices the fake Tuya API lists in this run (fake_tuya.py, load_devices): its simulated
+    monitor, and with the fake LAN monitors every one in their file that is not hidden."""
+    ids = {"labavent000000000001"}  # fake_tuya.py's DEVICE_ID (compose.avent.yml keeps the default)
+    if LAN:
+        with open(os.path.join(DATA, "lan", "monitors.json")) as f:
+            ids |= {m["id"] for m in json.load(f)["monitors"] if not m.get("hidden")}
+    return ids
+
+
+async def drop_stale_entry(s: aiohttp.ClientSession, token: str) -> None:
+    """Remove an Avent entry whose cameras (by device id) are not the devices of this run, so
+    add_integration makes it again from the fake API's current list."""
+    headers = {"Authorization": f"Bearer {token}"}
+    async with s.get(f"{HA}/api/config/config_entries/entry", headers=headers) as r:
+        entries = [e for e in await r.json() if e["domain"] == "philips_avent"]
+    if not entries:
+        return
+    entry_id = entries[0]["entry_id"]
+    # The integration's camera unique_id is "<device id>_camera" (aventproxy camera.py).
+    have = {e["unique_id"].removesuffix("_camera") for e in await entry_entities(s, token, entry_id)
+            if e["entity_id"].startswith("camera.")}
+    want = expected_devices()
+    if have == want:
+        return
+    async with s.delete(f"{HA}/api/config/config_entries/entry/{entry_id}", headers=headers) as r:
+        if r.status != 200:
+            raise SystemExit(f"could not remove the stale Avent entry: HTTP {r.status}")
+    print(f"the Avent entry had cameras for {sorted(have) or 'no device'}, this run's fake API lists "
+          f"{sorted(want)} (LAB_AVENT_LAN={'on' if LAN else 'off'}): removed it, adding it again")
+
+
 async def add_integration(s: aiohttp.ClientSession, token: str) -> str:
     headers = {"Authorization": f"Bearer {token}"}
     async with s.get(f"{HA}/api/config/config_entries/entry", headers=headers) as r:
@@ -164,8 +200,8 @@ async def wait_loaded(s: aiohttp.ClientSession, headers: dict, entry_id: str) ->
     raise SystemExit(f"the Avent entry did not load again after its options (state {state})")
 
 
-async def entry_cameras(s: aiohttp.ClientSession, token: str, entry_id: str) -> tuple[list, list]:
-    """The entities of this config entry (entity registry), and its cameras."""
+async def entry_entities(s: aiohttp.ClientSession, token: str, entry_id: str) -> list[dict]:
+    """The entities of this config entry (entity registry)."""
     async with s.ws_connect(f"{HA.replace('http', 'ws', 1)}/api/websocket") as ws:
         await ws.receive_json()
         await ws.send_json({"type": "auth", "access_token": token})
@@ -175,8 +211,7 @@ async def entry_cameras(s: aiohttp.ClientSession, token: str, entry_id: str) -> 
         r = await ws.receive_json()
     if not r.get("success"):
         raise SystemExit(f"could not list the entity registry: {r.get('error')}")
-    mine = sorted(e["entity_id"] for e in r["result"] if e.get("config_entry_id") == entry_id)
-    return mine, [e for e in mine if e.startswith("camera.")]
+    return [e for e in r["result"] if e.get("config_entry_id") == entry_id]
 
 
 async def main() -> None:
@@ -192,10 +227,12 @@ async def main() -> None:
             print("long-lived token written to the data folder")
         if not AVENT:
             return
+        await drop_stale_entry(s, token)
         entry_id = await add_integration(s, token)
         headers = {"Authorization": f"Bearer {token}"}
         await wait_loaded(s, headers, entry_id)
-        avent, cameras = await entry_cameras(s, token, entry_id)
+        avent = sorted(e["entity_id"] for e in await entry_entities(s, token, entry_id))
+        cameras = [e for e in avent if e.startswith("camera.")]
         if not cameras:
             raise SystemExit(f"the Avent entry has {len(avent)} entities but no camera")
         save("camera-entity", cameras[0])

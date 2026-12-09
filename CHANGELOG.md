@@ -6,6 +6,10 @@ Dates are DD-MM-YYYY.
 
 Since then (11-11-2026):
 
+- **Avent entry follows `LAB_AVENT_LAN`:** `stack/stack.sh up` removes and adds the Avent entry
+  again when its cameras are not the fake Tuya API's devices of this run. An entry made with the
+  fake LAN monitors on kept the second monitor's camera after a `stack.sh down` and an `up` with
+  them off, and stayed in setup_retry (DEVICE_NOT_EXIST): measured on 08-12-2026.
 - **gitleaks check needs the full history:** `tools/checks.sh` no longer reports gitleaks ok when
   it did not see the whole history. In a copy without git history (`git archive`, 0 commits
   scanned), a shallow clone, or a partial clone whose missing blobs it could not fetch, gitleaks
