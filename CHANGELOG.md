@@ -6,6 +6,9 @@ Dates are DD-MM-YYYY.
 
 Since then (11-11-2026):
 
+- **`setup/app-login.sh` answers "isn't responding":** an ANR dialog on the screen (System UI's,
+  the launcher's) is answered with Wait, and the login goes on. On 08-12-2026, with a load average
+  of 13 to 23 on 4 CPUs, System UI's dialog covered the app's welcome screen until `lab up` gave up.
 - **Avent entry follows `LAB_AVENT_LAN`:** `stack/stack.sh up` removes and adds the Avent entry
   again when its cameras are not the fake Tuya API's devices of this run. An entry made with the
   fake LAN monitors on kept the second monitor's camera after a `stack.sh down` and an `up` with

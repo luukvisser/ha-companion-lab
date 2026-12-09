@@ -17,7 +17,17 @@ URL=${1:?usage: app-login.sh <HA URL from the emulator, e.g. http://localhost:81
 # emu.sh prints each text as a Python string literal: in single quotes, or in double quotes when
 # the text has an apostrophe ("you're").
 texts() { "$LAB_ROOT/tools/emu.sh" ui 2>/dev/null | python3 -c 'import sys,re; [print(m.group(2)) for l in sys.stdin for m in [re.search(r"^\S+ ([\x27\x22])(.*?)\1", l)] if m and m.group(2)]'; }
-has() { texts | grep -q -i -- "$1"; }
+# Also answers an "isn't responding" dialog (an ANR) with Wait first: under host load System UI's
+# covered the app's welcome screen until that run gave up.
+has() {
+  local t
+  t=$(texts)
+  if grep -q -i "isn.t responding" <<<"$t" && grep -q -i -x "Wait" <<<"$t"; then
+    echo "an 'isn't responding' dialog (host load?): tapping Wait" >&2
+    tap "Wait"; sleep 2; t=$(texts)
+  fi
+  grep -q -i -- "$1" <<<"$t"
+}
 tap() { "$LAB_ROOT/tools/emu.sh" tap "$1" >/dev/null; }
 wait_for() { for _ in $(seq 1 "${2:-20}"); do has "$1" && return 0; sleep 2; done; return 1; }
 # The app has a task (an activity), as the activity manager lists it: A=<uid>:<package>.
