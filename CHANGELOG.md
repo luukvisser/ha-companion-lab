@@ -6,6 +6,15 @@ Dates are DD-MM-YYYY.
 
 Since then (11-11-2026):
 
+- **gitleaks check needs the full history:** `tools/checks.sh` no longer reports gitleaks ok when
+  it did not see the whole history. In a copy without git history (`git archive`, 0 commits
+  scanned), a shallow clone, or a partial clone whose missing blobs it could not fetch, gitleaks
+  exited 0 and the check passed; it now fails and says why. Replace refs and grafts no longer hide
+  commits from the scan; a `-diff` or `binary` attribute, a textconv driver, a type change (a
+  symlink replaced by a file) or `log.showRoot=false` no longer hides a file's content, and
+  `color.ui=always` no longer hides the whole history. Still not scanned (gitleaks reads only the
+  diffs): content introduced only in a merge commit, commit and tag messages, and blobs reachable
+  only from a tag.
 - **`lab webview install <apk>`:** installs an Android System WebView you downloaded yourself
   (APKMirror, `x86 + x86_64`, x86_64 hosts only; not in the repository) over the image's WebView
   145, only when its SHA-256 is pinned (158.0.8127.92 so far) and it carries Google's WebView

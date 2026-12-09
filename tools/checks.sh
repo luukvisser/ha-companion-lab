@@ -87,7 +87,36 @@ run "zizmor" d -e GH_TOKEN "$ZIZMOR_IMAGE" ${GITHUB_ACTIONS:+--format=github} .
 git_common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || git_common=
 leaks_mount=()
 [ -n "$git_common" ] && [ "$git_common" != "$ROOT/.git" ] && leaks_mount=(-v "$git_common:$git_common:ro")
-run "gitleaks" d ${leaks_mount[@]+"${leaks_mount[@]}"} "$GITLEAKS_IMAGE" git /r --redact --no-banner
+# gitleaks exits 0 without the full history too: in a shallow clone, without git history (a git
+# archive copy: 0 commits scanned) and when git fails part-way (a partial clone whose blobs it
+# cannot fetch: ERR lines). The last two are read from gitleaks' log, so they depend on its
+# wording (checked with v8.30.1). The shallow check runs in the same image, with the same mounts,
+# as the scan, so it judges the repository gitleaks sees. GIT_NO_REPLACE_OBJECTS and
+# GIT_GRAFT_FILE: replace refs and a grafts file would hide commits. --log-opts: gitleaks' own
+# default, with --diff-filter=d instead of tuxdb (which skipped type changes, a symlink replaced
+# by a file), plus --text --no-textconv (a -diff or binary attribute or a textconv driver hid a
+# file's content), --root (log.showRoot=false hid the root commit) and --no-color (color.ui=always
+# left gitleaks 0 commits to parse). --platform none: no finding links, so an unparsable remote
+# URL logs no ERR line. Not scanned (gitleaks reads only the diffs): content added only in a merge
+# commit, commit and tag messages, and blobs reachable only from a tag.
+gitleaks_history() {
+  local log rc
+  if [ "$(d ${leaks_mount[@]+"${leaks_mount[@]}"} --entrypoint git "$GITLEAKS_IMAGE" rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then
+    echo "   a shallow clone: gitleaks needs the full history (git fetch --unshallow)"; return 1
+  fi
+  log=$(d ${leaks_mount[@]+"${leaks_mount[@]}"} -e GIT_NO_REPLACE_OBJECTS=1 -e GIT_GRAFT_FILE=/nonexistent \
+    "$GITLEAKS_IMAGE" git /r --redact --no-banner --platform none \
+    --log-opts "--full-history --all --diff-filter=d --text --no-textconv --root --no-color" 2>&1); rc=$?
+  printf '%s\n' "$log"
+  [ "$rc" -eq 0 ] || return 1
+  if ! grep -Eq 'INF.*[1-9][0-9]* commits scanned' <<<"$log"; then
+    echo "   gitleaks scanned no commits: it needs the git history, so run the checks in a clone"; return 1
+  fi
+  grep -q 'ERR' <<<"$log" || return 0
+  echo "   git failed during the scan (ERR above), so gitleaks did not see the full history"
+  return 1
+}
+run "gitleaks" gitleaks_history
 # AGENTS.md (other agents) and the Claude Code skill must carry the same hard rules.
 hard_rules() { awk '/^## Hard rules$/{on=1} on && /^## / && !/^## Hard rules$/{exit} on' "$1"; }
 same_hard_rules() {
