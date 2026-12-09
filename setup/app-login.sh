@@ -73,13 +73,27 @@ has "Don.t allow" && tap "Don"           # a nearby-devices prompt: local-networ
 wait_for "Enter address manually\|What is your Home" 20 || { echo "no address screen" >&2; exit 1; }
 has "Enter address manually" && { tap "Enter address manually"; sleep 2; }
 wait_for "What is your Home" 10 || { echo "no address field" >&2; exit 1; }
-# Tap the address field (the screen's only edit field) and type the address.
-bounds=$("$LAB_ROOT/tools/emu.sh" ui | awk '/^EditText/ {print; exit}' | grep -o '\[[0-9,]*\]\[[0-9,]*\]')
-xy=$(python3 -c 'import re,sys; a=list(map(int,re.findall(r"\d+",sys.argv[1]))); print((a[0]+a[2])//2,(a[1]+a[3])//2)' "$bounds")
-# shellcheck disable=SC2086 # two numbers
-"$ADB" shell input tap $xy </dev/null
-"$ADB" shell input text "$URL" </dev/null
-sleep 1
+# Tap the address field (the screen's only edit field), type the address and read it back: a
+# wrong address would fail later as a login that does not come. Up to three tries, each emptying
+# what the field holds first.
+field() { "$LAB_ROOT/tools/emu.sh" ui | awk '/^EditText/ {print; exit}'; }
+field_text() { field | python3 -c 'import sys,re; m=re.search(r"^\S+ ([\x27\x22])(.*?)\1", sys.stdin.read()); print(m.group(2) if m else "")'; }
+typed=""
+for try in 1 2 3; do
+  bounds=$(field | grep -o '\[[0-9,]*\]\[[0-9,]*\]')
+  xy=$(python3 -c 'import re,sys; a=list(map(int,re.findall(r"\d+",sys.argv[1]))); print((a[0]+a[2])//2,(a[1]+a[3])//2)' "$bounds")
+  # shellcheck disable=SC2086 # two numbers
+  "$ADB" shell input tap $xy </dev/null
+  typed=$(field_text)
+  # shellcheck disable=SC2046 # one key code per character to delete
+  [ -z "$typed" ] || "$ADB" shell input keyevent KEYCODE_MOVE_END $(printf 'KEYCODE_DEL %.0s' $(seq 0 "${#typed}")) </dev/null
+  "$ADB" shell input text "$URL" </dev/null
+  sleep 1
+  typed=$(field_text)
+  [ "$typed" = "$URL" ] && break
+  echo "the address field reads '$typed', not $URL (try $try of 3)" >&2
+done
+[ "$typed" = "$URL" ] || { echo "could not type the address into the app" >&2; exit 1; }
 tap "Connect"
 fi
 

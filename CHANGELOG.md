@@ -6,6 +6,9 @@ Dates are DD-MM-YYYY.
 
 Since then (11-11-2026):
 
+- **`setup/app-login.sh` reads the address back:** after typing the Home Assistant address it reads
+  the field again; on a difference it empties the field and types again, up to three times, then
+  stops with "could not type the address into the app" instead of a login that never comes.
 - **`setup/app-login.sh` answers "isn't responding":** an ANR dialog on the screen (System UI's,
   the launcher's) is answered with Wait, and the login goes on. On 08-12-2026, with a load average
   of 13 to 23 on 4 CPUs, System UI's dialog covered the app's welcome screen until `lab up` gave up.
