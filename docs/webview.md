@@ -1,13 +1,20 @@
-# Another WebView version
+# The WebView version
 
 The Android 17 system image brings Android System WebView 145 (`com.google.android.webview`,
 145.0.7632.218 in `x86_64-37.0_r08`), the only WebView provider in it. A phone usually runs a newer
-one from the Play Store, which the emulator's image has no access to. To measure on the phone's
-version, install that WebView as an update over the image's own:
+one from the Play Store, which the emulator's image has no access to. **The lab runs WebView
+158.0.8127.92 by default** (`WEBVIEW_VERSION`): `lab up` installs it as an update over the image's
+own when the emulator reports another version, from the APK at `WEBVIEW_APK`
+(`~/ha-companion-lab-data/webview/webview-158.0.8127.92-x86_64.apk`). The lab does not download it
+(below): without the file, `lab up` prints a note and goes on with the image's 145; results record
+the version that ran (`meta.json`, `webview`). `WEBVIEW_VERSION=` (empty) in `lab.env` keeps the
+image's. To install a pinned version by hand:
 
 ```bash
 ./lab webview install ~/Downloads/<the APK>     # or: setup/install-webview.sh <apk>
 ```
+
+Only `lab up` (the Docker route) installs the default; on the host route run the command above.
 
 ## Where to get it
 
