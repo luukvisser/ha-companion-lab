@@ -38,7 +38,7 @@ everything; `./lab help` lists all commands.
 | `./lab card <measurement> <builds>` | install card builds into the lab's Home Assistant and measure them: fullscreen, background and return, calls, loading, double tap, ... ([card layer](video/advanced-camera-card/README.md)) |
 | `./lab prof cov\|cpu\|mem\|listeners\|instr\|trace` | profile something in the page ([profiling](docs/profiling.md)) |
 | `./lab ha-restart [fg\|bg\|idle\|noapp]` | stop and start the lab's Home Assistant with the app in each state: the stop's wait, the app's answer to the close frame, its reconnect, a page reload ([details](docs/ha-restart.md)) |
-| `./lab webview install <apk>` | another WebView version (pinned versions only; x86_64 hosts), from an APK you download ([WebView](docs/webview.md)) |
+| `./lab webview install <apk>` | another WebView version (pinned versions only; x86_64 hosts), from an APK you download; `lab up` installs the default, 158, from `WEBVIEW_APK` ([WebView](docs/webview.md)) |
 | `./lab reset-state` | back to the default card build and test dashboard after measurements |
 | `echo 'document.title' \| tools/cdp.sh` | run JavaScript in the app's page |
 

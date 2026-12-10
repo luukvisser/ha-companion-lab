@@ -40,6 +40,8 @@ volume rm ha-companion-lab-<name>_avd ha-companion-lab-<name>_data`, and its fol
 | `ADB_SERVER_PORT` | `5037` | lib.sh | the adb server |
 | `COMPANION_VERSION` | `2026.11.1` | setup/get-companion-apk.sh | the Companion app release |
 | `PKG` | `io.homeassistant.companion.android.minimal` | everything | the app's package (a debug build: `...minimal.debug`, docs/app-builds.md) |
+| `WEBVIEW_VERSION` | `158.0.8127.92` | lab (`up`) | the WebView `lab up` installs over the image's 145 when the emulator reports another; empty: keep the image's ([WebView](webview.md)) |
+| `WEBVIEW_APK` | `~/ha-companion-lab-data/webview/webview-$WEBVIEW_VERSION-x86_64.apk` | lab (`up`) | where that APK is; you download it (not the lab) |
 | `APP_ACTIVITY` | `io.homeassistant.companion.android.launch.LaunchActivity` | lib.sh, Playwright | the activity the lab starts the app with |
 | `HA_URL` | `http://127.0.0.1:$LAB_HA_PORT` (the lab's Home Assistant) | setup/, video/ha-setup.sh | Home Assistant as seen from this machine |
 | `HA_URL_EMULATOR` | `http://localhost:$LAB_HA_PORT` (through adb reverse) | setup/app-login.sh | Home Assistant as seen from the emulator |

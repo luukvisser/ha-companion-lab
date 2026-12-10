@@ -113,6 +113,27 @@ load_warning() {
     "(System UI not responding) and the app's login time out: stop other work first, or expect a slow run" >&2
 }
 
+# The lab's WebView (WEBVIEW_VERSION, docs/webview.md): installed from WEBVIEW_APK when the emulator
+# reports another version (a new AVD has the image's 145). No file, an arm64 host, or a failed
+# install: a note, and the lab goes on with the WebView it has; results record it (meta.json).
+ensure_webview() {
+  [ -n "$WEBVIEW_VERSION" ] || return 0
+  local have
+  have=$("$ADB" shell dumpsys package com.google.android.webview </dev/null 2>/dev/null |
+    awk -F= '/versionName/ {print $2; exit}' | tr -d '\r') || true
+  [ "$have" != "$WEBVIEW_VERSION" ] || return 0
+  if [ "$SDK_ABI" != x86_64 ]; then
+    echo "note: WebView ${have:-?} runs; the pinned $WEBVIEW_VERSION APK is for x86_64 hosts only (docs/webview.md)" >&2
+  elif [ ! -f "$WEBVIEW_APK" ]; then
+    echo "note: WebView ${have:-?} runs, not the lab's default $WEBVIEW_VERSION: download its APK to" >&2
+    echo "  $WEBVIEW_APK (docs/webview.md), or set WEBVIEW_VERSION= in lab.env to keep the image's" >&2
+  else
+    echo "installing WebView $WEBVIEW_VERSION over ${have:-?} (WEBVIEW_APK)..."
+    "$LAB/setup/install-webview.sh" "$WEBVIEW_APK" ||
+      echo "note: the WebView install failed; the lab goes on with ${have:-?}" >&2
+  fi
+}
+
 up() {
   local own="" gpu="" bridge="" arg
   for arg in "$@"; do
@@ -141,6 +162,7 @@ up() {
   for _ in $(seq 180); do emulator_ready && break; sleep 5; done
   emulator_ready || { echo "not ready after 15 min: ${COMPOSE[*]} logs emulator" >&2; exit 1; }
   echo "ready: adb on 127.0.0.1:5037, the app's DevTools on 127.0.0.1:$CDP_PORT"
+  ensure_webview
   # The app's login (it lives in the emulator's avd volume). The app is started fresh: a page
   # connected to Home Assistant means it is logged in; none, or no record of a login for this
   # address, means log in (the test user, about two minutes). A Home Assistant that rejects the

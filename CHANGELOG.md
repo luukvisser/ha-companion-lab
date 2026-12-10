@@ -6,6 +6,10 @@ Dates are DD-MM-YYYY.
 
 Since then (11-11-2026):
 
+- **WebView 158 by default:** `lab up` installs the pinned WebView 158.0.8127.92 over the image's
+  145 when the emulator reports another version and its APK is at `WEBVIEW_APK` (you download it;
+  docs/webview.md). Without the file, on an arm64 host, or when the install fails, it prints a note
+  and goes on with the WebView it has. `WEBVIEW_VERSION=` keeps the image's.
 - **`lab up` warns on a busy host:** when the 5-minute load average per CPU is above 1.0 it says
   so (the emulator may stall and the login time out) and goes on. Measured on a 4-CPU host: 0.3
   to 1.2 per CPU with only check runs (09-12-2026), 3.5 to 5.3 in the `lab up` runs that failed
