@@ -1,7 +1,7 @@
 # Installed with --require-hashes --no-deps (Dockerfile): tinytuya and the one dependency the pinned
 # Home Assistant image lacks (colorama); requests and cryptography come with Home Assistant.
-tinytuya==1.21.2 \
-    --hash=sha256:062ad5d464facae9ceff701ee4a3e524ddac12183452c94335b0d67828a13071 \
-    --hash=sha256:edac1dc9726713d4f6a7fc0c31ca4e24860b9901f2a99911390d192b6a9737bb
+tinytuya==1.22.0 \
+    --hash=sha256:2aa495df4363dc3bf7c838a8597a508a88687e13c4b350a8a121c75bdcc2aa4b \
+    --hash=sha256:8152f462a2cec2be27e652ef1579277449535edffbf340383134a88ca51ceebe
 colorama==0.4.6 \
     --hash=sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6
